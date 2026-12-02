@@ -1,0 +1,69 @@
+package workspace
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"regexp"
+	"strings"
+)
+
+var (
+	boulderGrade = regexp.MustCompile(`^V(B|[0-9]{1,2})$`)
+	routeGrade   = regexp.MustCompile(`^5\.(?:[0-9]|1[0-5][abcd]?)$`)
+)
+
+func normalizeGrade(discipline, grade string) (string, bool) {
+	grade = strings.TrimSpace(grade)
+	switch discipline {
+	case "抱石":
+		grade = strings.ToUpper(grade)
+		return grade, boulderGrade.MatchString(grade)
+	case "难度":
+		grade = strings.ToLower(grade)
+		return grade, routeGrade.MatchString(grade)
+	default:
+		return "", false
+	}
+}
+
+var related = map[string]map[string]string{
+	"goal":        {"parent": "goal"},
+	"task":        {"goal": "goal", "source": "inspiration"},
+	"skill":       {"parent": "skill"},
+	"note":        {"project": "project"},
+	"study":       {"project": "project"},
+	"look":        {"items": "garment", "makeup": "makeup_look"},
+	"wear":        {"look": "look"},
+	"makeup_look": {"items": "beauty_product"},
+	"beauty_use":  {"product": "beauty_product"},
+}
+
+var invalidLink = errors.New("invalid record link")
+
+func (s Server) validateLinks(ctx context.Context, owner string, entry record) error {
+	for key, kind := range related[entry.Kind] {
+		value := entry.Properties[key]
+		if value == "" {
+			continue
+		}
+		targets := strings.Split(value, ",")
+		if len(targets) > 30 || (key != "items" && len(targets) != 1) {
+			return invalidLink
+		}
+		for _, id := range targets {
+			if len(id) != 32 || id == entry.ID {
+				return invalidLink
+			}
+			var found string
+			err := s.DB.QueryRowContext(ctx, "SELECT id FROM records WHERE owner_id=? AND id=? AND kind=? AND deleted_at IS NULL", owner, id, kind).Scan(&found)
+			if errors.Is(err, sql.ErrNoRows) {
+				return invalidLink
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -1,0 +1,61 @@
+import { Card, Empty, Select, Table } from "antd";
+import { useState } from "react";
+
+type Datum = {kind: string; date: string; properties: Record<string, string>};
+
+const periods = ["日", "周", "月", "季度", "年"] as const;
+type Period = typeof periods[number];
+
+export function currentRange(period: Period, today = new Date()) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  switch (period) {
+    case "周": start.setDate(start.getDate() - (start.getDay() + 6) % 7); break;
+    case "月": start.setDate(1); break;
+    case "季度": start.setMonth(Math.floor(start.getMonth() / 3) * 3, 1); break;
+    case "年": start.setMonth(0, 1); break;
+  }
+  const asDate = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+  return [asDate(start), asDate(today)] as const;
+}
+
+export function Reports({ entries }: {entries: Datum[]}) {
+  const [period, setPeriod] = useState<Period>("周");
+  const [from, to] = currentRange(period);
+  const selected = entries.filter(entry => entry.date >= from && entry.date <= to);
+  const tasks = selected.filter(entry => entry.kind === "task");
+  const sessions = selected.filter(entry => entry.kind === "climb_session");
+  const minutes = (kind: string) => selected.filter(entry => entry.kind === kind).reduce((sum, entry) => sum + (Number(entry.properties.minutes) || 0), 0);
+  const metrics = [
+    {label:"任务完成", value: tasks.filter(task => task.properties.status === "已完成").length + " / " + tasks.length},
+    {label:"攀岩训练", value: sessions.length + " 次 · " + minutes("climb_session") + " 分钟"},
+    {label:"学习投入", value: minutes("study") + " 分钟"},
+    {label:"灵感与日记", value: selected.filter(entry => entry.kind === "inspiration" || entry.kind === "journal").length + " 篇"},
+    {label:"穿搭记录", value: selected.filter(entry => entry.kind === "wear").length + " 次"},
+  ];
+  const byGrade = new Map<string, {key: string; discipline: string; grade: string; logged: number; finished: number; first: number}>();
+  for (const entry of selected.filter(entry => entry.kind === "climb_attempt")) {
+    const {discipline, grade, result} = entry.properties;
+    const key = discipline + "/" + grade;
+    const row = byGrade.get(key) ?? {key, discipline, grade, logged: 0, finished: 0, first: 0};
+    row.logged++;
+    if (result === "完攀" || result === "首攀") row.finished++;
+    if (result === "首攀") row.first++;
+    byGrade.set(key, row);
+  }
+  return <div className="report-grid">
+    <Card title="周期概览" extra={<Select aria-label="复盘周期" value={period} onChange={setPeriod} options={periods.map(value => ({value, label: value}))} />}>
+      <div className="metadata">{from} 至 {to}</div>
+      {metrics.map(metric => <div className="entry" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}
+    </Card>
+    <Card title="攀岩完攀统计">
+      {byGrade.size === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="本周期暂无线路记录" /> :
+        <Table size="small" pagination={false} scroll={{x:400}}
+          dataSource={[...byGrade.values()].sort((a,b) => a.discipline.localeCompare(b.discipline) || a.grade.localeCompare(b.grade, undefined, {numeric:true}))}
+          columns={[
+            {title:"项目",dataIndex:"discipline"},{title:"等级",dataIndex:"grade"},
+            {title:"完攀 / 线路",render:(_, row) => row.finished + " / " + row.logged},
+            {title:"首攀",dataIndex:"first"},
+          ]}/>}
+    </Card>
+  </div>;
+}

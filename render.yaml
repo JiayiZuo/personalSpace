@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: personal-space
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /healthz
+    envVars:
+      - key: MYSQL_DSN
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: personal-space-cache
+          property: connectionString
+      - key: ATTACHMENT_BACKEND
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+  - type: keyvalue
+    name: personal-space-cache
+    plan: free
+    region: oregon
+    ipAllowList: []
