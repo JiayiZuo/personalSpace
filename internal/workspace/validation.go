@@ -52,7 +52,8 @@ func (s Server) validateLinks(ctx context.Context, owner string, entry record) e
 			continue
 		}
 		targets := strings.Split(value, ",")
-		if len(targets) > 30 || (key != "items" && len(targets) != 1) {
+		multiple := key == "items" || (entry.Kind == "event" && key == "goal")
+		if len(targets) > 30 || (!multiple && len(targets) != 1) {
 			return invalidLink
 		}
 		for _, id := range targets {

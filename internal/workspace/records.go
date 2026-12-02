@@ -198,7 +198,7 @@ func (s Server) remove(w http.ResponseWriter, r *http.Request, owner string) {
 }
 
 func (s Server) restore(w http.ResponseWriter, r *http.Request, owner string) {
-	result, err := s.DB.ExecContext(r.Context(), "UPDATE records SET deleted_at=NULL,version=version+1 WHERE owner_id=? AND id=? AND deleted_at IS NOT NULL", owner, r.PathValue("id"))
+	result, err := s.DB.ExecContext(r.Context(), "UPDATE records SET deleted_at=NULL,properties=JSON_REMOVE(properties,'$.visibility'),version=version+1 WHERE owner_id=? AND id=? AND deleted_at IS NOT NULL", owner, r.PathValue("id"))
 	if changed(w, result, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}

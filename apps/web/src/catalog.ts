@@ -39,5 +39,6 @@ export const groups = [
   { id: "journal", label: "灵感日记", icon: "✧", kinds: ["inspiration", "journal"] },
   { id: "wardrobe", label: "穿搭与美妆", icon: "♧", kinds: ["garment", "look", "wear", "beauty_product", "makeup_look", "beauty_use"] },
   { id: "reports", label: "数据复盘", icon: "▤", kinds: [] },
+  { id: "people", label: "用户搜索", icon: "◎", kinds: [] },
   { id: "settings", label: "设置", icon: "⚙", kinds: [] },
 ];

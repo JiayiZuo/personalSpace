@@ -50,6 +50,10 @@ func (s Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/records/{id}", s.withOwner(s.remove))
 	mux.HandleFunc("POST /api/v1/records/{id}/restore", s.withOwner(s.restore))
 	mux.HandleFunc("GET /api/v1/export", s.withOwner(s.export))
+	mux.HandleFunc("GET /api/v1/profile", s.withOwner(s.getProfile))
+	mux.HandleFunc("PUT /api/v1/profile", s.withOwner(s.saveProfile))
+	mux.HandleFunc("GET /api/v1/people", s.withOwner(s.searchPeople))
+	mux.HandleFunc("GET /api/v1/spaces/{handle}", s.publicSpace)
 	mux.HandleFunc("POST /api/v1/import", s.withOwner(s.importRecords))
 	if !s.AttachmentsDisabled {
 		mux.HandleFunc("POST /api/v1/records/{id}/attachments", s.withOwner(s.upload))

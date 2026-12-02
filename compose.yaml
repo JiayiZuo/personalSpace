@@ -13,8 +13,9 @@ services:
       - ./db/migrations/000002_workspace.up.sql:/docker-entrypoint-initdb.d/002.sql:ro
       - ./db/migrations/000003_outbox.up.sql:/docker-entrypoint-initdb.d/003.sql:ro
       - ./db/migrations/000004_attachments.up.sql:/docker-entrypoint-initdb.d/004.sql:ro
+      - ./db/migrations/000005_profiles.up.sql:/docker-entrypoint-initdb.d/005.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysql -u personalspace -p\"$$MYSQL_PASSWORD\" personalspace -e 'SELECT id FROM attachments LIMIT 1'"]
+      test: ["CMD-SHELL", "mysql -u personalspace -p\"$$MYSQL_PASSWORD\" personalspace -e 'SELECT owner_id FROM profiles LIMIT 1'"]
       interval: 5s
       timeout: 5s
       retries: 30

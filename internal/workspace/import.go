@@ -56,6 +56,7 @@ func (s Server) importRecords(w http.ResponseWriter, r *http.Request, owner stri
 		if entry.Properties == nil {
 			entry.Properties = map[string]string{}
 		}
+		delete(entry.Properties, "visibility")
 		for key := range related[entry.Kind] {
 			var mapped []string
 			for _, id := range strings.Split(entry.Properties[key], ",") {

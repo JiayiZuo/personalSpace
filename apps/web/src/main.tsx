@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
+import { PeopleSearch, ProfileEditor, PublicSpace } from "./people";
 import { localDate, weekRange, type Entry } from "./activity";
 import "./style.css";
 
@@ -246,8 +247,9 @@ function App() {
   }
 
   function logActivity(source: Entry, type: "climb_session" | "study") {
+    const goal = source.properties.goal ?? "";
     openEditor(type, {kind: type, title: source.title, date: today, body: "", version: 0,
-      properties: {[source.kind]: source.id ?? "", goal: source.properties.goal ?? ""},
+      properties: {[source.kind]: source.id ?? "", goal: goal.includes(",") ? "" : goal},
     });
   }
 
@@ -262,7 +264,7 @@ function App() {
   function renderEntries(items: Entry[]) {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无记录" />;
     return <div className="entry-list">{items.map(entry => <article className="entry" key={entry.id}>
-      <div><strong>{entry.title}</strong><div className="metadata"><Tag>{catalog[entry.kind]?.label}</Tag>{entry.date} {entry.properties.status && <Tag>{entry.properties.status}</Tag>}</div>
+      <div><strong>{entry.title}</strong><div className="metadata"><Tag>{catalog[entry.kind]?.label}</Tag>{entry.date} {entry.properties.status && <Tag>{entry.properties.status}</Tag>}{entry.properties.visibility === "public" && <Tag color="purple">已标记公开</Tag>}</div>
         {entry.body && <p>{entry.body}</p>}
         <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
@@ -368,7 +370,9 @@ function App() {
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || "全部日期"}</Tag><Button onClick={() => setEventDate("")}>查看全部</Button></Space></>}
           {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate))))}
         </Card>}
+        {page === "people" && <PeopleSearch request={request} />}
         {page === "settings" && <div className="settings-grid">
+          <ProfileEditor request={request} />
           <Card title="数据与订阅"><Space wrap><Button href={api + "/export"}>导出 JSON</Button><Button href={api + "/calendar/export.ics"}>下载 ICS</Button></Space>
             <p>JSON 导入为新增副本。{attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用附件上传。"}</p>
             <label className="upload">导入 JSON<input type="file" accept=".json,application/json" onChange={event => {
@@ -426,12 +430,12 @@ function App() {
           </Form.Item>;
           const relation = linkedKinds[editing.kind + "." + field.key];
           if (relation) {
-            const multiple = field.key === "items";
+            const multiple = field.key === "items" || (editing.kind === "event" && field.key === "goal");
             const options = entries.filter(entry => entry.kind === relation && entry.id !== editing.id).map(entry => ({ value: entry.id!, label: entry.title }));
             return <Form.Item key={field.key} name={["properties", field.key]} label={field.label}
               getValueProps={multiple ? (value?: string) => ({value: value ? value.split(",") : []}) : undefined}
               getValueFromEvent={multiple ? (values: string[]) => values.join(",") : undefined}>
-              <Select allowClear showSearch optionFilterProp="label" mode={multiple ? "multiple" : undefined} options={options} onChange={(id: string | undefined) => {
+              <Select allowClear showSearch optionFilterProp="label" mode={multiple ? "multiple" : undefined} maxCount={multiple ? 30 : undefined} options={options} onChange={(id: string | undefined) => {
                 if (editing.kind !== "climb_attempt" || field.key !== "route" || !id) return;
                 const route = entriesById.get(id);
                 if (!route) return;
@@ -446,11 +450,17 @@ function App() {
             : <Input type={field.type || "text"} />}</Form.Item>;
         })}
         <Form.Item name="body" label={editing?.kind === "review" ? "本周发现" : "内容"}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>
+        <Form.Item name={["properties", "visibility"]} label="记录可见性"
+          getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}
+          extra="公开后，开启公开主页时，任何访客都能看到这条记录的标题、日期和正文。关联记录、附件和其他字段保持私密。">
+          <Select options={[{label: "仅自己可见", value: "private"}, {label: "在公开主页展示", value: "public"}]} />
+        </Form.Item>
       </Form>
     </Modal>
   </div>;
 }
 
+const publicHandle = /^\/u\/([a-z0-9_-]+)\/?$/.exec(location.pathname)?.[1];
 createRoot(document.getElementById("root")!).render(<ConfigProvider locale={zhCN} theme={{
   token: {colorPrimary:"#6750a4", colorInfo:"#6750a4", colorText:"#272433", colorBgLayout:"#f7f5fc", colorBorder:"#e4dfee", borderRadius:10, fontSize:16, fontFamily:"Inter, PingFang SC, Microsoft YaHei, system-ui, sans-serif"},
-}}><App /></ConfigProvider>);
+}}>{publicHandle ? <PublicSpace request={request} handle={publicHandle} /> : <App />}</ConfigProvider>);

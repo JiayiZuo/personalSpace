@@ -4,7 +4,7 @@
 
 使用根目录的 `render.yaml` 创建 Blueprint。它部署一个免费 Docker Web Service 和一个免费 Key Value 实例。Render 提供 HTTPS 与 `onrender.com` 地址。Web Service 会休眠，会话缓存重启后需要重新登录。
 
-1. 在 [TiDB Cloud](https://tidbcloud.com/) 创建 MySQL-compatible Starter 实例，将消费上限设置为 0。创建应用专用数据库，依次执行 `db/migrations` 中的 000001、000002 和 000004 的 up SQL。Render 方案停用 Kafka，跳过含 MySQL 触发器的 000003。使用 TLS，优先把数据库网络放行范围限制为 Render 服务的出站地址及执行迁移所需的管理地址。
+1. 在 [TiDB Cloud](https://tidbcloud.com/) 创建 MySQL-compatible Starter 实例，将消费上限设置为 0。创建应用专用数据库，依次执行 `db/migrations` 中的 000001、000002、000004 和 000005 的 up SQL。Render 方案停用 Kafka，跳过含 MySQL 触发器的 000003。已有部署只需运行尚未执行的迁移。使用 TLS，优先把数据库网络放行范围限制为 Render 服务的出站地址及执行迁移所需的管理地址。
 2. 将源代码推送到已授权的 Git 仓库，在 [Render Dashboard](https://dashboard.render.com/) 选择 New Blueprint 并连接该仓库。只需手动填写 `MYSQL_DSN`，格式为 `USER:PASSWORD@tcp(HOST:4000)/DB?tls=true`。连接信息保存在平台控制台。
 3. 部署成功后访问服务地址的 `/healthz`。验证注册和保存日记，再验证重新部署后的数据读取。若启用自定义域名，将 `APP_ORIGIN` 设为实际访问的 HTTPS 地址。
 
