@@ -52,6 +52,8 @@ func (s Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/tasks/{id}/schedule", s.withOwner(s.scheduleTask))
 	mux.HandleFunc("GET /api/v1/export", s.withOwner(s.export))
 	mux.HandleFunc("GET /api/v1/profile", s.withOwner(s.getProfile))
+	mux.HandleFunc("GET /api/v1/preferences", s.withOwner(s.getPreferences))
+	mux.HandleFunc("PUT /api/v1/preferences", s.withOwner(s.savePreferences))
 	mux.HandleFunc("PUT /api/v1/profile", s.withOwner(s.saveProfile))
 	mux.HandleFunc("GET /api/v1/profile/images", s.withOwner(s.listProfileImages))
 	mux.HandleFunc("GET /api/v1/profile/images/{slot}", s.withOwner(s.getProfileImage))

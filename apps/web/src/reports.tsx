@@ -1,6 +1,8 @@
 import { Button, Card, Empty, Select, Space, Table } from "antd";
 import { useState } from "react";
 import { weekRange, weekSummary, type Entry } from "./activity";
+import { usePreferences } from "./preferences";
+import { calendarDate, zonedDate } from "./timezone";
 
 const periods = ["日", "周", "月", "季度", "年"] as const;
 type Period = typeof periods[number];
@@ -18,44 +20,46 @@ export function currentRange(period: Period, today = new Date()) {
 }
 
 export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onReview: (date: string, existing?: Entry) => void; onOpen: (entry: Entry) => void}) {
+  const {preferences, t} = usePreferences();
+  const anchor = calendarDate(zonedDate(preferences.timezone));
   const [period, setPeriod] = useState<Period>("周");
   const [offset, setOffset] = useState(0);
   if (period === "周") {
-    const [from, to] = weekRange(offset);
+    const [from, to] = weekRange(offset, anchor);
     const summary = weekSummary(entries, from, to);
     const notes = entries.filter(entry => entry.kind === "review" && entry.properties.period === "周" && entry.date === from);
     const highlights = [
-      {label: "完成目标", value: summary.achieved + " / " + summary.goals.length, rows: summary.goals},
-      {label: "完成任务", value: summary.completedTasks.length + " 项", rows: summary.completedTasks},
-      {label: "攀岩训练", value: summary.training.length + " 次 · " + summary.trainingMinutes + " 分钟", rows: summary.training},
-      {label: "学习投入", value: summary.studyMinutes + " 分钟", rows: summary.study},
+      {label: t("完成目标"), value: summary.achieved + " / " + summary.goals.length, rows: summary.goals},
+      {label: t("完成任务"), value: summary.completedTasks.length + " " + t("项"), rows: summary.completedTasks},
+      {label: t("攀岩训练"), value: summary.training.length + " " + t("次") + " · " + summary.trainingMinutes + " " + t("分钟"), rows: summary.training},
+      {label: t("学习投入"), value: summary.studyMinutes + " " + t("分钟"), rows: summary.study},
     ];
     return <div className="report-grid">
-      <Card title="每周复盘" extra={<Select aria-label="复盘周期" value={period} onChange={setPeriod} options={periods.map(value => ({value, label: value}))} />}>
-        <Space wrap><Button onClick={() => setOffset(value => value - 1)}>上一周</Button>
-          <span>{from} 至 {to}</span><Button disabled={offset === 0} onClick={() => setOffset(value => value + 1)}>下一周</Button></Space>
+      <Card title={t("每周复盘")} extra={<Select aria-label={t("复盘周期")} value={period} onChange={setPeriod} options={periods.map(value => ({value, label: t(value)}))} />}>
+        <Space wrap><Button onClick={() => setOffset(value => value - 1)}>{t("上一周")}</Button>
+          <span>{from} {t("至")} {to}</span><Button disabled={offset === 0} onClick={() => setOffset(value => value + 1)}>{t("下一周")}</Button></Space>
         {highlights.map(item => <div key={item.label} className="entry">
           <div><strong>{item.label}</strong><div>{item.rows.map(entry => <Button key={entry.id} type="link" onClick={() => onOpen(entry)}>{entry.title}</Button>)}</div></div>
           <span>{item.value}</span>
         </div>)}
       </Card>
-      <Card title="本周发现与下周行动" extra={<Button onClick={() => onReview(from, notes[0])}>{notes.length ? "编辑复盘" : "写复盘"}</Button>}>
+      <Card title={t("本周发现与下周行动")} extra={<Button onClick={() => onReview(from, notes[0])}>{t(notes.length ? "编辑复盘" : "写复盘")}</Button>}>
         {notes.length ? notes.map(note => <article key={note.id}><strong>{note.title}</strong><p className="record-body">{note.body}</p>
-          {note.properties.next && <p>下周行动 · {note.properties.next}</p>}</article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="这一周还没有手写复盘" />}
+          {note.properties.next && <p>{t("下周行动")} · {note.properties.next}</p>}</article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("这一周还没有手写复盘")} />}
       </Card>
     </div>;
   }
-  const [from, to] = currentRange(period);
+  const [from, to] = currentRange(period, anchor);
   const selected = entries.filter(entry => entry.date >= from && entry.date <= to);
   const tasks = selected.filter(entry => entry.kind === "task");
   const sessions = selected.filter(entry => entry.kind === "climb_session");
   const minutes = (kind: string) => selected.filter(entry => entry.kind === kind).reduce((sum, entry) => sum + (Number(entry.properties.minutes) || 0), 0);
   const metrics = [
-    {label:"任务完成", value: tasks.filter(task => task.properties.status === "已完成").length + " / " + tasks.length},
-    {label:"攀岩训练", value: sessions.length + " 次 · " + minutes("climb_session") + " 分钟"},
-    {label:"学习投入", value: minutes("study") + " 分钟"},
-    {label:"灵感与日记", value: selected.filter(entry => entry.kind === "inspiration" || entry.kind === "journal").length + " 篇"},
-    {label:"穿搭记录", value: selected.filter(entry => entry.kind === "wear").length + " 次"},
+    {label:t("任务完成"), value: tasks.filter(task => task.properties.status === "已完成").length + " / " + tasks.length},
+    {label:t("攀岩训练"), value: sessions.length + " " + t("次") + " · " + minutes("climb_session") + " " + t("分钟")},
+    {label:t("学习投入"), value: minutes("study") + " " + t("分钟")},
+    {label:t("灵感与日记"), value: selected.filter(entry => entry.kind === "inspiration" || entry.kind === "journal").length + " " + t("篇")},
+    {label:t("穿搭记录"), value: selected.filter(entry => entry.kind === "wear").length + " " + t("次")},
   ];
   const byGrade = new Map<string, {key: string; discipline: string; grade: string; logged: number; finished: number; first: number}>();
   for (const entry of selected.filter(entry => entry.kind === "climb_attempt")) {
@@ -68,18 +72,18 @@ export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onRevi
     byGrade.set(key, row);
   }
   return <div className="report-grid">
-    <Card title="周期概览" extra={<Select aria-label="复盘周期" value={period} onChange={setPeriod} options={periods.map(value => ({value, label: value}))} />}>
-      <div className="metadata">{from} 至 {to}</div>
+    <Card title={t("周期概览")} extra={<Select aria-label={t("复盘周期")} value={period} onChange={setPeriod} options={periods.map(value => ({value, label: t(value)}))} />}>
+      <div className="metadata">{from} {t("至")} {to}</div>
       {metrics.map(metric => <div className="entry" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}
     </Card>
-    <Card title="攀岩完攀统计">
-      {byGrade.size === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="本周期暂无线路记录" /> :
+    <Card title={t("攀岩完攀统计")}>
+      {byGrade.size === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("本周期暂无线路记录")} /> :
         <Table size="small" pagination={false} scroll={{x:400}}
           dataSource={[...byGrade.values()].sort((a,b) => a.discipline.localeCompare(b.discipline) || a.grade.localeCompare(b.grade, undefined, {numeric:true}))}
           columns={[
-            {title:"项目",dataIndex:"discipline"},{title:"等级",dataIndex:"grade"},
-            {title:"完攀 / 线路",render:(_, row) => row.finished + " / " + row.logged},
-            {title:"首攀",dataIndex:"first"},
+            {title:t("项目"),dataIndex:"discipline",render: value => t(value)},{title:t("等级"),dataIndex:"grade"},
+            {title:t("完攀 / 线路"),render:(_, row) => row.finished + " / " + row.logged},
+            {title:t("首攀"),dataIndex:"first"},
           ]}/>}
     </Card>
   </div>;

@@ -1,0 +1,317 @@
+// Values stored in records stay unchanged. This table translates presentation only.
+const rows = `
+个人空间|個人空間|Personal Space|Espace personnel|パーソナルスペース
+今日|今日|Today|Aujourd’hui|今日
+规划与日程|規劃與行程|Planning and calendar|Planification et agenda|計画と予定
+攀岩|攀岩|Climbing|Escalade|クライミング
+学习|學習|Learning|Apprentissage|学習
+灵感日记|靈感日記|Ideas and journal|Idées et journal|アイデアと日記
+穿搭与美妆|穿搭與美妝|Style and beauty|Style et beauté|コーデと美容
+数据复盘|資料回顧|Reports|Bilans|振り返り
+用户搜索|使用者搜尋|Find people|Rechercher des personnes|ユーザー検索
+个人资料|個人資料|Profile|Profil|プロフィール
+设置|設定|Settings|Paramètres|設定
+主题色|主題色|Theme color|Couleur du thème|テーマカラー
+淡紫色|淡紫色|Lavender|Lavande|淡い紫
+淡蓝色|淡藍色|Light blue|Bleu clair|淡い青
+淡黄色|淡黃色|Light yellow|Jaune clair|淡い黄色
+淡绿色|淡綠色|Light green|Vert clair|淡い緑
+语言|語言|Language|Langue|言語
+时区|時區|Time zone|Fuseau horaire|タイムゾーン
+时区与语言|時區與語言|Time zone and language|Fuseau horaire et langue|タイムゾーンと言語
+偏好设置已保存|偏好設定已儲存|Preferences saved|Préférences enregistrées|設定を保存しました
+保存设置|儲存設定|Save settings|Enregistrer les paramètres|設定を保存
+搜索记录|搜尋記錄|Search records|Rechercher des entrées|記録を検索
+搜索结果|搜尋結果|Search results|Résultats de recherche|検索結果
+主导航|主導覽|Main navigation|Navigation principale|メインナビゲーション
+个人空间，编辑头像|個人空間，編輯頭像|Personal Space, edit avatar|Espace personnel, modifier l’avatar|パーソナルスペース、アバターを編集
+退出登录|登出|Sign out|Se déconnecter|ログアウト
+登录|登入|Sign in|Se connecter|ログイン
+注册并登录|註冊並登入|Register and sign in|S’inscrire et se connecter|登録してログイン
+创建账户|建立帳戶|Create account|Créer un compte|アカウント作成
+新用户？注册|新使用者？註冊|New here? Register|Nouveau ? Inscrivez-vous|初めての方は登録
+已有账户？登录|已有帳戶？登入|Already registered? Sign in|Déjà inscrit ? Connectez-vous|アカウントをお持ちの方はログイン
+邮箱|電子郵件|Email|E-mail|メールアドレス
+密码|密碼|Password|Mot de passe|パスワード
+至少输入 12 个字符|至少輸入 12 個字元|Enter at least 12 characters|Saisissez au moins 12 caractères|12文字以上入力してください
+安排日程，记录成长，也留一点地方给灵感。|安排行程，記錄成長，也留一點地方給靈感。|Plan your days, track your growth, and make room for ideas.|Planifiez vos journées, suivez vos progrès et gardez une place pour vos idées.|予定を立て、成長を記録し、アイデアの場所をつくりましょう。
+＋ 新建|＋ 新增|＋ New|＋ Nouveau|＋ 新規
+新建|新增|New|Créer|新規作成
+保存|儲存|Save|Enregistrer|保存
+取消|取消|Cancel|Annuler|キャンセル
+重试|重試|Retry|Réessayer|再試行
+日期|日期|Date|Date|日付
+标题|標題|Title|Titre|タイトル
+内容|內容|Content|Contenu|内容
+记录|記錄|Entry|Entrée|記録
+编辑|編輯|Edit|Modifier|編集
+删除|刪除|Delete|Supprimer|削除
+恢复|還原|Restore|Restaurer|復元
+完成|完成|Done|Terminer|完了
+移到回收站？|移到資源回收筒？|Move to trash?|Mettre à la corbeille ?|ごみ箱に移しますか？
+记录不可用|記錄無法使用|Entry unavailable|Entrée indisponible|記録を表示できません
+暂无记录|暫無記錄|No entries yet|Aucune entrée|記録はまだありません
+今日任务|今日任務|Today’s tasks|Tâches du jour|今日のタスク
+今日日程|今日行程|Today’s schedule|Agenda du jour|今日の予定
+添加日程|新增行程|Add event|Ajouter un événement|予定を追加
+添加任务|新增任務|Add task|Ajouter une tâche|タスクを追加
+逾期任务|逾期任務|Overdue tasks|Tâches en retard|期限切れのタスク
+到期复习|到期複習|Reviews due|Révisions à faire|復習期限
+快速记录|快速記錄|Quick capture|Saisie rapide|クイック記録
+近 7 天攀岩|近 7 天攀岩|Climbing, last 7 days|Escalade, 7 derniers jours|過去7日間のクライミング
+近 7 天学习|近 7 天學習|Study, last 7 days|Étude, 7 derniers jours|過去7日間の学習
+查看日程|查看行程|View event|Voir l’événement|予定を表示
+加入日程|加入行程|Add to calendar|Ajouter à l’agenda|予定に追加
+已加入日程|已加入行程|Added to calendar|Ajouté à l’agenda|予定に追加しました
+移到明天|移到明天|Move to tomorrow|Reporter à demain|明日に移す
+打卡|打卡|Check in|Valider|チェックイン
+已复习|已複習|Reviewed|Révisé|復習済み
+转为任务|轉為任務|Turn into task|Transformer en tâche|タスクに変換
+记训练|記訓練|Log training|Noter l’entraînement|トレーニングを記録
+记学习|記學習|Log study|Noter l’étude|学習を記録
+记尝试|記嘗試|Log attempt|Noter un essai|トライを記録
+记日记|寫日記|Write journal entry|Écrire dans le journal|日記を書く
+查看关联|查看關聯|View links|Voir les liens|関連を表示
+关联记录|關聯記錄|Linked entries|Entrées liées|関連する記録
+编辑记录|編輯記錄|Edit entry|Modifier l’entrée|記録を編集
+添加关联任务|新增關聯任務|Add linked task|Ajouter une tâche liée|関連タスクを追加
+暂无关联记录|暫無關聯記錄|No linked entries|Aucune entrée liée|関連する記録はありません
+记录可见性|記錄可見性|Entry visibility|Visibilité de l’entrée|記録の公開範囲
+仅自己可见|僅自己可見|Only me|Moi uniquement|自分のみ
+在公开主页展示|在公開主頁顯示|Show on public profile|Afficher sur le profil public|公開プロフィールに表示
+已标记公开|已標記公開|Marked public|Marqué comme public|公開に設定済み
+公开后，开启公开主页时，任何访客都能看到这条记录的标题、日期和正文。关联记录、附件和其他字段保持私密。|公開後，啟用公開主頁時，任何訪客都能看到這條記錄的標題、日期與內文。關聯記錄、附件及其他欄位保持私密。|Visitors can see the title, date and content on your public profile. Linked entries, attachments and other fields remain private.|Les visiteurs peuvent voir le titre, la date et le contenu sur votre profil public. Les liens, pièces jointes et autres champs restent privés.|公開プロフィールではタイトル、日付、本文を閲覧できます。関連記録、添付ファイル、他の項目は非公開です。
+我的资料|我的資料|My profile|Mon profil|マイプロフィール
+昵称|暱稱|Display name|Nom d’affichage|表示名
+用户名|使用者名稱|Username|Nom d’utilisateur|ユーザー名
+地区（选填）|地區（選填）|Location (optional)|Lieu (facultatif)|地域（任意）
+个人简介（选填）|個人簡介（選填）|Bio (optional)|Biographie (facultative)|自己紹介（任意）
+头像|頭像|Avatar|Avatar|アバター
+顶部壁纸|頂部封面|Cover photo|Image de couverture|カバー画像
+上传|上傳|Upload|Téléverser|アップロード
+更换|更換|Replace|Remplacer|変更
+移除|移除|Remove|Retirer|削除
+处理中…|處理中…|Working…|En cours…|処理中…
+保存资料|儲存資料|Save profile|Enregistrer le profil|プロフィールを保存
+个人资料已保存|個人資料已儲存|Profile saved|Profil enregistré|プロフィールを保存しました
+开启公开主页和用户搜索|啟用公開主頁及使用者搜尋|Enable public profile and discovery|Activer le profil public et la recherche|公開プロフィールとユーザー検索を有効にする
+查看我的公开主页|查看我的公開主頁|View my public profile|Voir mon profil public|自分の公開プロフィールを表示
+查看空间|查看空間|View profile|Voir le profil|プロフィールを表示
+搜索用户|搜尋使用者|Find people|Rechercher des personnes|ユーザーを検索
+昵称或用户名|暱稱或使用者名稱|Display name or username|Nom d’affichage ou d’utilisateur|表示名またはユーザー名
+搜索|搜尋|Search|Rechercher|検索
+没有找到公开资料|沒有找到公開資料|No public profiles found|Aucun profil public trouvé|公開プロフィールが見つかりません
+此空间未公开或暂时不可访问|此空間未公開或暫時無法存取|This profile is private or unavailable|Ce profil est privé ou indisponible|このプロフィールは非公開または利用できません
+公开记录|公開記錄|Public entries|Entrées publiques|公開記録
+暂无公开记录|暫無公開記錄|No public entries yet|Aucune entrée publique|公開記録はまだありません
+数据与订阅|資料與訂閱|Data and subscriptions|Données et abonnements|データと購読
+导入 JSON|匯入 JSON|Import JSON|Importer du JSON|JSON をインポート
+导出 JSON|匯出 JSON|Export JSON|Exporter en JSON|JSON をエクスポート
+下载 ICS|下載 ICS|Download ICS|Télécharger l’ICS|ICS をダウンロード
+回收站|資源回收筒|Trash|Corbeille|ごみ箱
+回收站为空|資源回收筒是空的|Trash is empty|La corbeille est vide|ごみ箱は空です
+日历订阅链接|行事曆訂閱連結|Calendar subscription link|Lien d’abonnement à l’agenda|カレンダー購読リンク
+生成或更新链接|產生或更新連結|Create or update link|Créer ou actualiser le lien|リンクを作成または更新
+撤销订阅|撤銷訂閱|Revoke subscription|Révoquer l’abonnement|購読を無効にする
+订阅已撤销|訂閱已撤銷|Subscription revoked|Abonnement révoqué|購読を無効にしました
+在订阅中显示日程标题|在訂閱中顯示行程標題|Show event titles in the subscription|Afficher les titres dans l’abonnement|購読に予定タイトルを表示
+只读订阅只包含标记为允许订阅的日程。|唯讀訂閱只包含標記為允許訂閱的行程。|The read-only feed includes only events marked for subscription.|Le flux en lecture seule ne contient que les événements autorisés.|読み取り専用の購読には許可した予定のみ含まれます。
+JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates new copies.|L’import JSON crée des copies.|JSON のインポートでコピーを作成します。
+文件附件随服务器备份单独保存。|檔案附件隨伺服器備份另行儲存。|Attachments are stored separately in server backups.|Les pièces jointes sont sauvegardées séparément.|添付ファイルはサーバーのバックアップに別途保存されます。
+当前部署未启用附件上传。|目前部署未啟用附件上傳。|Attachment uploads are disabled on this deployment.|L’envoi de pièces jointes est désactivé sur ce déploiement.|この環境では添付ファイルのアップロードは無効です。
+添加附件|新增附件|Add attachment|Ajouter une pièce jointe|添付ファイルを追加
+全部日期|所有日期|All dates|Toutes les dates|すべての日付
+查看全部|查看全部|Show all|Tout afficher|すべて表示
+全部|全部|All|Tout|すべて
+开始学习计时|開始學習計時|Start study timer|Démarrer le minuteur|学習タイマーを開始
+结束并填写记录|結束並填寫記錄|Stop and log|Arrêter et enregistrer|終了して記録
+取消计时|取消計時|Cancel timer|Annuler le minuteur|タイマーを解除
+每周复盘|每週回顧|Weekly review|Bilan hebdomadaire|週次の振り返り
+周复盘|週回顧|Weekly review|Bilan hebdomadaire|週次の振り返り
+复盘周期|回顧週期|Review period|Période du bilan|振り返り期間
+上一周|上一週|Previous week|Semaine précédente|前の週
+下一周|下一週|Next week|Semaine suivante|次の週
+本周发现|本週發現|This week’s insights|Enseignements de la semaine|今週の気づき
+下周行动|下週行動|Next week’s actions|Actions de la semaine prochaine|来週の行動
+本周发现与下周行动|本週發現與下週行動|Insights and next actions|Enseignements et prochaines actions|今週の気づきと来週の行動
+编辑复盘|編輯回顧|Edit review|Modifier le bilan|振り返りを編集
+写复盘|撰寫回顧|Write review|Rédiger le bilan|振り返りを書く
+这一周还没有手写复盘|這一週還沒有手寫回顧|No notes for this week|Aucune note pour cette semaine|今週のメモはまだありません
+完成任务|完成任務|Completed tasks|Tâches terminées|完了したタスク
+完成目标|完成目標|Completed goals|Objectifs atteints|達成した目標
+任务完成|任務完成|Task completion|Tâches terminées|タスク完了
+周期概览|週期概覽|Period overview|Aperçu de la période|期間の概要
+攀岩训练|攀岩訓練|Climbing sessions|Séances d’escalade|クライミング練習
+学习投入|學習投入|Study time|Temps d’étude|学習時間
+灵感与日记|靈感與日記|Ideas and journal|Idées et journal|アイデアと日記
+近四周训练|近四週訓練|Last four weeks|Quatre dernières semaines|過去4週間の練習
+各等级完攀率|各等級完攀率|Send rate by grade|Taux de réussite par cotation|グレード別の完登率
+完攀率|完攀率|Send rate|Taux de réussite|完登率
+完攀 / 记录线路|完攀 / 記錄路線|Sent / logged|Réussies / consignées|完登 / 記録
+完攀 / 线路|完攀 / 路線|Sent / routes|Réussies / voies|完登 / ルート
+待攻克线路|待攻克路線|Open projects|Projets en cours|未完登のルート
+暂无线路尝试|暫無路線嘗試|No attempts yet|Aucun essai|トライ記録はありません
+近期没有未完攀的线路|近期沒有未完攀的路線|No open projects in this period|Aucun projet en cours sur cette période|期間内に未完登のルートはありません
+攀岩完攀统计|攀岩完攀統計|Climbing statistics|Statistiques d’escalade|クライミング統計
+本周期暂无线路记录|本週期暫無路線記錄|No routes in this period|Aucune voie sur cette période|期間内のルート記録はありません
+次尝试|次嘗試|attempts|essais|回のトライ
+分钟|分鐘|min|min|分
+秒|秒|sec|s|秒
+次|次|sessions|séances|回
+项|項|items|éléments|件
+篇|篇|entries|entrées|件
+至|至|to|au|〜
+日|日|Day|Jour|日
+周|週|Week|Semaine|週
+月|月|Month|Mois|月
+季度|季度|Quarter|Trimestre|四半期
+年|年|Year|Année|年
+年度|年度|Yearly|Annuel|年次
+月度|月度|Monthly|Mensuel|月次
+目标|目標|Goal|Objectif|目標
+任务|任務|Task|Tâche|タスク
+日程|行程|Event|Événement|予定
+习惯|習慣|Habit|Habitude|習慣
+复盘|回顧|Review|Bilan|振り返り
+训练计划|訓練計畫|Training plan|Plan d’entraînement|練習計画
+训练日志|訓練日誌|Training log|Journal d’entraînement|練習記録
+线路|路線|Route|Voie|ルート
+线路尝试|路線嘗試|Route attempt|Essai sur voie|ルートのトライ
+技能|技能|Skill|Compétence|スキル
+学习项目|學習專案|Study project|Projet d’étude|学習プロジェクト
+学习资料|學習資料|Learning resource|Ressource d’apprentissage|学習資料
+笔记|筆記|Note|Note|ノート
+学习记录|學習記錄|Study log|Journal d’étude|学習記録
+复习卡|複習卡|Review card|Carte de révision|復習カード
+灵感|靈感|Idea|Idée|アイデア
+日记|日記|Journal|Journal|日記
+衣橱单品|衣櫥單品|Wardrobe item|Article de garde-robe|衣類アイテム
+穿搭组合|穿搭組合|Outfit|Tenue|コーディネート
+穿着记录|穿著記錄|Wear log|Journal des tenues|着用記録
+穿搭记录|穿搭記錄|Outfit logs|Tenues consignées|コーデ記録
+穿搭|穿搭|Style|Style|コーデ
+美妆|美妝|Beauty|Beauté|美容
+美妆产品|美妝產品|Beauty product|Produit de beauté|美容アイテム
+妆容|妝容|Makeup look|Look maquillage|メイク
+美妆使用|美妝使用|Beauty log|Journal beauté|美容使用記録
+状态|狀態|Status|Statut|状態
+周期|週期|Period|Période|期間
+上级目标|上層目標|Parent goal|Objectif parent|上位目標
+进度（%）|進度（%）|Progress (%)|Progression (%)|進捗（%）
+优先级|優先順序|Priority|Priorité|優先度
+预计分钟数|預計分鐘數|Estimated minutes|Durée estimée (min)|予定時間（分）
+关联目标|關聯目標|Linked goals|Objectifs liés|関連目標
+顺延次数|順延次數|Times postponed|Nombre de reports|延期回数
+全天|全天|All day|Toute la journée|終日
+开始|開始|Start|Début|開始
+结束|結束|End|Fin|終了
+重复|重複|Repeat|Répétition|繰り返し
+允许订阅|允許訂閱|Include in subscription|Inclure dans l’abonnement|購読に含める
+来源任务|來源任務|Source task|Tâche source|元のタスク
+来源日程|來源行程|Source event|Événement source|元の予定
+频率|頻率|Frequency|Fréquence|頻度
+目标次数|目標次數|Target count|Nombre cible|目標回数
+完成次数|完成次數|Completed count|Nombre effectué|完了回数
+下一步|下一步|Next step|Prochaine étape|次のステップ
+专项|專項|Focus|Axe de travail|重点項目
+计划分钟数|計畫分鐘數|Planned minutes|Durée prévue (min)|予定時間（分）
+岩馆或地点|岩館或地點|Gym or location|Salle ou lieu|ジムまたは場所
+项目|項目|Discipline|Discipline|種目
+实际分钟数|實際分鐘數|Actual minutes|Durée réelle (min)|実績時間（分）
+主观强度（RPE）|主觀強度（RPE）|Perceived effort (RPE)|Effort perçu (RPE)|主観的運動強度（RPE）
+身体反馈|身體回饋|Physical feedback|Ressenti physique|体の状態
+等级（V4 / 5.11a）|等級（V4 / 5.11a）|Grade (V4 / 5.11a)|Cotation (V4 / 5.11a)|グレード（V4 / 5.11a）
+等级|等級|Grade|Cotation|グレード
+尝试次数|嘗試次數|Number of attempts|Nombre d’essais|トライ回数
+结果|結果|Result|Résultat|結果
+阶段|階段|Stage|Étape|段階
+前置技能|先備技能|Prerequisite skill|Compétence préalable|前提スキル
+掌握标准|掌握標準|Mastery criteria|Critères de maîtrise|習得基準
+预期产出|預期產出|Expected outcome|Résultat attendu|期待する成果
+截止日|截止日|Due date|Date limite|期限
+资料类型|資料類型|Resource type|Type de ressource|資料の種類
+链接|連結|Link|Lien|リンク
+相关项目|相關專案|Related project|Projet associé|関連プロジェクト
+学习分钟数|學習分鐘數|Study minutes|Minutes d’étude|学習時間（分）
+答案|答案|Answer|Réponse|答え
+下次复习日期|下次複習日期|Next review date|Prochaine révision|次の復習日
+来源|來源|Source|Source|出典
+心情|心情|Mood|Humeur|気分
+地点|地點|Place|Lieu|場所
+品类|品類|Category|Catégorie|カテゴリ
+颜色|顏色|Color|Couleur|色
+季节|季節|Season|Saison|季節
+价格（元）|價格（元）|Price (CNY)|Prix (CNY)|価格（元）
+单品|單品|Items|Articles|アイテム
+场景|情境|Occasion|Occasion|場面
+关联妆容|關聯妝容|Linked makeup look|Look maquillage lié|関連メイク
+评分|評分|Rating|Note|評価
+色号|色號|Shade|Teinte|色番号
+开封日|開封日|Opened on|Date d’ouverture|開封日
+到期日|到期日|Expires on|Date d’expiration|使用期限
+使用产品|使用產品|Products used|Produits utilisés|使用した製品
+产品或妆容|產品或妝容|Product or makeup look|Produit ou look maquillage|製品またはメイク
+否|否|No|Non|いいえ
+是|是|Yes|Oui|はい
+待开始|待開始|To do|À faire|未着手
+进行中|進行中|In progress|En cours|進行中
+已完成|已完成|Completed|Terminé|完了
+暂停|暫停|Paused|En pause|一時停止
+一般|一般|Normal|Normale|通常
+重要|重要|Important|Importante|重要
+紧急|緊急|Urgent|Urgente|緊急
+不重复|不重複|Does not repeat|Sans répétition|繰り返さない
+每日|每日|Daily|Chaque jour|毎日
+每周|每週|Weekly|Chaque semaine|毎週
+每月|每月|Monthly|Chaque mois|毎月
+攀爬|攀爬|Climbing|Escalade|クライミング
+指力|指力|Finger strength|Force des doigts|指の筋力
+拉力|拉力|Pull strength|Force de traction|引く力
+核心|核心|Core|Gainage|体幹
+灵活性|靈活性|Mobility|Mobilité|柔軟性
+抱石|抱石|Bouldering|Bloc|ボルダリング
+难度|難度|Route climbing|Escalade de voie|ルートクライミング
+首攀|首攀|First try|Premier essai|一撃
+完攀|完攀|Sent|Réussie|完登
+未完成|未完成|Unfinished|Non terminée|未完登
+未开始|未開始|Not started|Non commencé|未開始
+学习中|學習中|Learning|En apprentissage|学習中
+练习中|練習中|Practicing|En pratique|練習中
+已掌握|已掌握|Mastered|Maîtrisé|習得済み
+待复习|待複習|Review due|À réviser|要復習
+书|書|Book|Livre|本
+课程|課程|Course|Cours|講座
+文章|文章|Article|Article|記事
+视频|影片|Video|Vidéo|動画
+开心|開心|Happy|Heureux|うれしい
+平静|平靜|Calm|Calme|穏やか
+疲惫|疲憊|Tired|Fatigué|疲れた
+低落|低落|Low|Moral bas|落ち込んでいる
+在用|使用中|In use|En usage|使用中
+待清洗|待清洗|Needs washing|À laver|洗濯待ち
+收纳|收納|Stored|Rangé|収納済み
+闲置|閒置|Unused|Inutilisé|未使用
+淘汰|淘汰|Retired|Retiré|処分済み
+护肤|護膚|Skincare|Soin de la peau|スキンケア
+底妆|底妝|Base makeup|Maquillage du teint|ベースメイク
+唇妆|唇妝|Lip makeup|Maquillage des lèvres|リップメイク
+眼妆|眼妝|Eye makeup|Maquillage des yeux|アイメイク
+其他|其他|Other|Autre|その他
+该时区下的日期或时间无效|此時區下的日期或時間無效|This date or time is invalid in the selected time zone|Cette date ou heure est invalide dans le fuseau sélectionné|選択したタイムゾーンでは無効な日時です
+操作失败，请重试|操作失敗，請重試|Something went wrong. Try again.|Une erreur est survenue. Réessayez.|操作に失敗しました。再試行してください。
+读取偏好设置失败|讀取偏好設定失敗|Could not load preferences|Impossible de charger les préférences|設定を読み込めませんでした
+保存偏好设置失败|儲存偏好設定失敗|Could not save preferences|Impossible d’enregistrer les préférences|設定を保存できませんでした
+邮箱或密码错误|電子郵件或密碼錯誤|Incorrect email or password|E-mail ou mot de passe incorrect|メールアドレスまたはパスワードが違います
+邮箱已注册|電子郵件已註冊|This email is already registered|Cet e-mail est déjà enregistré|このメールアドレスは登録済みです
+请先登录|請先登入|Please sign in|Veuillez vous connecter|ログインしてください
+`;
+
+const messages = new Map(rows.trim().split("\n").map(line => {
+  const [key, traditional, english, french, japanese] = line.split("|");
+  return [key, {"zh-TW": traditional, en: english, fr: french, ja: japanese}] as const;
+}));
+
+export function translate(language: string, value: string) {
+  if (language === "zh-CN") return value;
+  return messages.get(value)?.[language as "zh-TW" | "en" | "fr" | "ja"] || value;
+}
