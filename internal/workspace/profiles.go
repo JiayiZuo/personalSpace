@@ -119,6 +119,8 @@ func (s Server) publicSpace(w http.ResponseWriter, r *http.Request) {
 	}
 	// Resolve discoverability and public records in the same read snapshot.
 	rows, err := s.DB.QueryContext(r.Context(), `SELECT p.handle, p.display_name, p.bio, p.location,
+		EXISTS(SELECT 1 FROM profile_images i WHERE i.owner_id=p.owner_id AND i.slot='avatar'),
+		EXISTS(SELECT 1 FROM profile_images i WHERE i.owner_id=p.owner_id AND i.slot='cover'),
 		r.kind, r.title, r.body, DATE_FORMAT(r.record_date,'%Y-%m-%d')
 		FROM profiles p LEFT JOIN records r ON r.owner_id=p.owner_id AND r.deleted_at IS NULL
 			AND JSON_UNQUOTE(JSON_EXTRACT(r.properties, '$.visibility'))='public'
@@ -131,11 +133,15 @@ func (s Server) publicSpace(w http.ResponseWriter, r *http.Request) {
 	response := struct {
 		Profile profile        `json:"profile"`
 		Records []publicRecord `json:"records"`
+		Images  struct {
+			Avatar bool `json:"avatar"`
+			Cover  bool `json:"cover"`
+		} `json:"images"`
 	}{Records: []publicRecord{}}
 	for rows.Next() {
 		var k, title, body, date sql.NullString
 		p := &response.Profile
-		if err := rows.Scan(&p.Handle, &p.DisplayName, &p.Bio, &p.Location, &k, &title, &body, &date); err != nil {
+		if err := rows.Scan(&p.Handle, &p.DisplayName, &p.Bio, &p.Location, &response.Images.Avatar, &response.Images.Cover, &k, &title, &body, &date); err != nil {
 			fail(w, http.StatusInternalServerError, "读取公开空间失败")
 			return
 		}

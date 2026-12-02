@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
-import { PeopleSearch, ProfileEditor, PublicSpace } from "./people";
+import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
 import { localDate, weekRange, type Entry } from "./activity";
 import "./style.css";
 
@@ -15,7 +15,7 @@ const linkedKinds: Record<string, string> = {
   "note.project": "project", "study.project": "project", "look.makeup": "makeup_look",
   "wear.look": "look", "beauty_use.product": "beauty_product",
   "look.items": "garment", "makeup_look.items": "beauty_product",
-  "task.source": "inspiration", "event.goal": "goal",
+  "task.source": "inspiration", "event.goal": "goal", "event.task": "task",
   "climb_session.goal": "goal", "climb_session.event": "event", "climb_session.task": "task",
   "climb_attempt.route": "climb_route", "climb_attempt.session": "climb_session",
   "study.goal": "goal", "study.event": "event", "study.task": "task",
@@ -52,6 +52,7 @@ function occursOn(entry: Entry, day: string) {
 
 function App() {
   const [user, setUser] = useState<string | null | undefined>();
+  const [profileImages, setProfileImages] = useState<Partial<Record<ImageSlot, string>>>({});
   const [attachmentsEnabled, setAttachmentsEnabled] = useState(false);
   const [signup, setSignup] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
@@ -62,6 +63,7 @@ function App() {
   const [trash, setTrash] = useState<Entry[]>([]);
   const [editing, setEditing] = useState<Entry>();
   const [detailId, setDetailId] = useState<string>();
+  const [scheduling, setScheduling] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [feed, setFeed] = useState("");
@@ -97,6 +99,18 @@ function App() {
   }
   useEffect(() => {
     if (user) void refresh().catch(err => setError(err.message));
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    request<ProfileImages>("/profile/images").then(images => {
+      if (active) setProfileImages({
+        avatar: images.avatar ? api + "/profile/images/avatar" : undefined,
+        cover: images.cover ? api + "/profile/images/cover" : undefined,
+      });
+    }).catch(() => {});
+    return () => { active = false; };
   }, [user]);
 
   useEffect(() => {
@@ -220,6 +234,7 @@ function App() {
   ];
   const wardrobeTabs = kind.startsWith("beauty") || kind === "makeup_look" ? group.kinds.slice(3) : group.kinds.slice(0, 3);
   const entriesById = new Map(entries.map(entry => [entry.id, entry]));
+  const scheduledByTask = new Map(entries.filter(entry => entry.kind === "event" && entry.properties.task).map(entry => [entry.properties.task, entry]));
   const detail = entriesById.get(detailId);
   const isLinked = (entry: Entry, target: Entry) => Object.entries(entry.properties).some(([key, value]) =>
     linkedKinds[entry.kind + "." + key] === target.kind && Boolean(target.id && value.split(",").includes(target.id)));
@@ -261,6 +276,20 @@ function App() {
       }});
   }
 
+  async function addTaskToSchedule(task: Entry) {
+    if (!task.id || scheduling) return;
+    const existing = scheduledByTask.get(task.id);
+    if (existing) { setDetailId(existing.id); return; }
+    setScheduling(task.id);
+    try {
+      const event = await request<{id: string}>("/tasks/" + task.id + "/schedule", "POST", {today});
+      await refresh();
+      setDetailId(event.id);
+      notice.success("已加入日程");
+    } catch (err) { notice.error((err as Error).message); }
+    finally { setScheduling(undefined); }
+  }
+
   function renderEntries(items: Entry[]) {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无记录" />;
     return <div className="entry-list">{items.map(entry => <article className="entry" key={entry.id}>
@@ -292,6 +321,9 @@ function App() {
           await request("/records/" + entry.id, "PUT", {...entry, date: localDate(tomorrow), properties: {...entry.properties, deferred: String((Number(entry.properties.deferred) || 0) + 1)}});
           await refresh();
         })}>移到明天</Button>}
+        {entry.kind === "task" && entry.id && <Button size="small" loading={scheduling === entry.id} onClick={() => void addTaskToSchedule(entry)}>
+          {scheduledByTask.has(entry.id) ? "查看日程" : "加入日程"}
+        </Button>}
         {entry.kind === "habit" && <Button size="small" onClick={() => void action(() => updateProperty(entry, "done", String((Number(entry.properties.done) || 0) + 1)))}>打卡</Button>}
         {entry.kind === "card" && <Button size="small" onClick={() => void action(() => {
           const next = new Date();
@@ -320,7 +352,9 @@ function App() {
   return <div className="shell">
     {holder}
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark">✦</span><span>个人空间</span></div>
+      <button type="button" className="brand brand-button" onClick={() => {setPage("profile"); setSearch("");}} aria-label="个人空间，编辑头像">
+        <span className="brand-mark">{profileImages.avatar ? <img src={profileImages.avatar} alt="" /> : "✦"}</span><span>个人空间</span>
+      </button>
       <nav aria-label="主导航">{groups.map(item => <button type="button" key={item.id} className={page === item.id ? "active" : ""} aria-current={page === item.id ? "page" : undefined} onClick={() => {
         setPage(item.id);
         setSearch("");
@@ -330,7 +364,7 @@ function App() {
       }}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav>
       <Button className="logout" onClick={() => void action(async () => {
         await request("/auth/logout", "POST");
-        setUser(null); setEntries([]); setTrash([]); setFeed(""); setSearch(""); setPage("today"); setEditing(undefined); setDetailId(undefined); setTimerStarted(undefined);
+        setUser(null); setEntries([]); setTrash([]); setFeed(""); setSearch(""); setPage("today"); setEditing(undefined); setDetailId(undefined); setTimerStarted(undefined); setProfileImages({});
       })}>退出登录</Button>
     </aside>
     <main className="workspace">
@@ -371,7 +405,10 @@ function App() {
           {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate))))}
         </Card>}
         {page === "people" && <PeopleSearch request={request} />}
-        {page === "profile" && <div className="profile-page"><ProfileEditor request={request} /></div>}
+        {page === "profile" && <div className="profile-page"><ProfileEditor request={request} images={profileImages}
+          onImageChange={(slot, present) => setProfileImages(current => ({
+            ...current, [slot]: present ? api + "/profile/images/" + slot + "?v=" + Date.now() : undefined,
+          }))} /></div>}
         {page === "settings" && <div className="settings-grid">
           <Card title="数据与订阅"><Space wrap><Button href={api + "/export"}>导出 JSON</Button><Button href={api + "/calendar/export.ics"}>下载 ICS</Button></Space>
             <p>JSON 导入为新增副本。{attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用附件上传。"}</p>
@@ -424,7 +461,7 @@ function App() {
       <Form form={form} layout="vertical" onFinish={save} requiredMark={false}>
         <Form.Item name="title" label="标题" rules={[{required:true, whitespace:true}]}><Input maxLength={200} /></Form.Item>
         {editing?.kind !== "event" && <Form.Item name="date" label="日期"><Input type="date" /></Form.Item>}
-        {editing && catalog[editing.kind].fields.map(field => {
+        {editing && catalog[editing.kind].fields.filter(field => !(editing.kind === "event" && field.key === "task")).map(field => {
           if (field.key === "start" || field.key === "end") return <Form.Item key={field.key} noStyle shouldUpdate>
             {({getFieldValue}) => <Form.Item name={["properties", field.key]} label={field.label} rules={[{required: true}]}><Input type={getFieldValue(["properties", "allDay"]) === "是" ? "date" : "datetime-local"} /></Form.Item>}
           </Form.Item>;

@@ -30,7 +30,7 @@ func normalizeGrade(discipline, grade string) (string, bool) {
 var related = map[string]map[string]string{
 	"goal":          {"parent": "goal"},
 	"task":          {"goal": "goal", "source": "inspiration"},
-	"event":         {"goal": "goal"},
+	"event":         {"goal": "goal", "task": "task"},
 	"climb_session": {"goal": "goal", "event": "event", "task": "task"},
 	"climb_attempt": {"route": "climb_route", "session": "climb_session"},
 	"journal":       {"goal": "goal", "session": "climb_session", "study": "study"},
@@ -61,7 +61,8 @@ func (s Server) validateLinks(ctx context.Context, owner string, entry record) e
 				return invalidLink
 			}
 			var found string
-			err := s.DB.QueryRowContext(ctx, "SELECT id FROM records WHERE owner_id=? AND id=? AND kind=? AND deleted_at IS NULL", owner, id, kind).Scan(&found)
+			allowArchivedSource := entry.Kind == "event" && key == "task"
+			err := s.DB.QueryRowContext(ctx, "SELECT id FROM records WHERE owner_id=? AND id=? AND kind=? AND (deleted_at IS NULL OR ?)", owner, id, kind, allowArchivedSource).Scan(&found)
 			if errors.Is(err, sql.ErrNoRows) {
 				return invalidLink
 			}

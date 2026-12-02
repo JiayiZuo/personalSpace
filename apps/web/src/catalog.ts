@@ -8,7 +8,7 @@ const state = ["待开始", "进行中", "已完成", "暂停"];
 export const catalog: Record<string, { label: string; fields: Field[] }> = {
   goal: { label: "目标", fields: [field("period", "周期", ["年度", "季度", "月度", "周", "日"]), field("status", "状态", state), number("progress", "进度（%）"), field("parent", "上级目标")] },
   task: { label: "任务", fields: [field("status", "状态", state), field("priority", "优先级", ["一般", "重要", "紧急"]), number("minutes", "预计分钟数"), field("goal", "关联目标"), number("deferred", "顺延次数")] },
-  event: { label: "日程", fields: [field("allDay", "全天", yesNo), field("start", "开始"), field("end", "结束"), field("repeat", "重复", ["不重复", "每日", "每周", "每月"]), field("shared", "允许订阅", yesNo), field("goal", "关联目标")] },
+  event: { label: "日程", fields: [field("allDay", "全天", yesNo), field("start", "开始"), field("end", "结束"), field("repeat", "重复", ["不重复", "每日", "每周", "每月"]), field("shared", "允许订阅", yesNo), field("goal", "关联目标"), field("task", "来源任务")] },
   habit: { label: "习惯", fields: [field("frequency", "频率", ["每日", "每周"]), number("target", "目标次数"), number("done", "完成次数")] },
   review: { label: "复盘", fields: [field("period", "周期", ["年度", "季度", "月度", "周", "日"]), field("next", "下一步")] },
   climb_plan: { label: "训练计划", fields: [field("focus", "专项", ["攀爬", "指力", "拉力", "核心", "灵活性", "恢复"]), number("minutes", "计划分钟数")] },

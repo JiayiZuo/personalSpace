@@ -4,15 +4,30 @@ import { catalog } from "./catalog";
 
 export type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Profile = {handle: string; displayName: string; bio: string; location: string; discoverable: boolean};
-type Feed = {profile: Profile; records: {kind: string; title: string; date: string; body: string}[]};
+export type ImageSlot = "avatar" | "cover";
+export type ProfileImages = Record<ImageSlot, boolean>;
+type Feed = {profile: Profile; images: ProfileImages; records: {kind: string; title: string; date: string; body: string}[]};
 const spacePath = (handle: string) => "/u/" + encodeURIComponent(handle);
 
-export function ProfileEditor({request}: {request: Request}) {
+type Images = Partial<Record<ImageSlot, string>>;
+
+function ProfileHeader({images}: {images: Images}) {
+  return <div className="profile-header">
+    <div className="profile-cover">{images.cover && <img src={images.cover} alt="" />}</div>
+    <span className="profile-avatar">{images.avatar ? <img src={images.avatar} alt="头像" /> : <span aria-hidden="true">✦</span>}</span>
+  </div>;
+}
+
+export function ProfileEditor({request, images, onImageChange}: {
+  request: Request; images: Images; onImageChange: (slot: ImageSlot, present: boolean) => void;
+}) {
   const [form] = Form.useForm<Profile>();
   const [profile, setProfile] = useState<Profile>();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [busyImage, setBusyImage] = useState<ImageSlot>();
+  const [imageError, setImageError] = useState("");
   useEffect(() => {
     let active = true;
     request<Profile>("/profile").then(data => {
@@ -34,7 +49,40 @@ export function ProfileEditor({request}: {request: Request}) {
     finally { setSaving(false); }
   }
 
+  async function changeImage(slot: ImageSlot, file?: File) {
+    setImageError("");
+    if (file && file.size > (slot === "avatar" ? 512 * 1024 : 2 * 1024 * 1024)) {
+      setImageError(slot === "avatar" ? "头像最大 512 KB" : "壁纸最大 2 MB");
+      return;
+    }
+    setBusyImage(slot);
+    try {
+      const response = await fetch("/api/v1/profile/images/" + slot, {method: file ? "PUT" : "DELETE", body: file});
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "图片操作失败");
+      onImageChange(slot, !!file);
+    } catch (err) { setImageError((err as Error).message); }
+    finally { setBusyImage(undefined); }
+  }
+
   return <Card title="我的资料">
+    <ProfileHeader images={images} />
+    <div className="profile-image-controls">
+      {(["avatar", "cover"] as const).map(slot => {
+        const label = slot === "avatar" ? "头像" : "顶部壁纸";
+        return <Space key={slot} wrap>
+          <label className="upload">{busyImage === slot ? "处理中…" : (images[slot] ? "更换" : "上传") + label}
+            <input type="file" accept="image/jpeg,image/png" aria-label={"上传" + label} disabled={!!busyImage} onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void changeImage(slot, file);
+            }} />
+          </label>
+          {images[slot] && <Button size="small" disabled={!!busyImage} onClick={() => void changeImage(slot)}>移除{label}</Button>}
+        </Space>;
+      })}
+    </div>
+    <p className="metadata">支持 JPEG、PNG。头像最大 512 KB，壁纸最大 2 MB。</p>
+    {imageError && <Alert type="error" showIcon message={imageError} />}
     {error && <Alert type="error" showIcon message={error} />}
     {saved && <Alert type="success" showIcon message="个人资料已保存" />}
     <Form form={form} layout="vertical" onFinish={save} disabled={!profile || saving}>
@@ -45,7 +93,7 @@ export function ProfileEditor({request}: {request: Request}) {
       <Form.Item name="location" label="地区（选填）"><Input maxLength={80} /></Form.Item>
       <Form.Item name="bio" label="个人简介（选填）"><Input.TextArea rows={3} maxLength={500} /></Form.Item>
       <Form.Item name="discoverable" valuePropName="checked"
-        extra="开启后，这些资料会出现在用户搜索和公开主页。登录邮箱保持私密，已公开的记录也会显示在主页。">
+        extra="开启后，个人资料、头像和壁纸会展示在公开主页，用户也能搜索到你。登录邮箱保持私密，已公开的记录也会显示在主页。">
         <Checkbox>开启公开主页和用户搜索</Checkbox>
       </Form.Item>
       <Space wrap>
@@ -97,6 +145,10 @@ export function PublicSpace({request, handle}: {request: Request; handle: string
     <Button href="/">个人空间</Button>
     {error ? <Alert type="warning" showIcon message="此空间未公开或暂时不可访问" />
       : !feed ? <Spin /> : <>
+        <ProfileHeader images={{
+          avatar: feed.images?.avatar ? "/api/v1/spaces/" + encodeURIComponent(handle) + "/images/avatar" : undefined,
+          cover: feed.images?.cover ? "/api/v1/spaces/" + encodeURIComponent(handle) + "/images/cover" : undefined,
+        }} />
         <div className="page-heading">
           <h1>{feed.profile.displayName}</h1>
           <div className="metadata">@{feed.profile.handle}{feed.profile.location && <span>{feed.profile.location}</span>}</div>
