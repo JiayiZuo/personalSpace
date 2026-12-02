@@ -28,15 +28,19 @@ func normalizeGrade(discipline, grade string) (string, bool) {
 }
 
 var related = map[string]map[string]string{
-	"goal":        {"parent": "goal"},
-	"task":        {"goal": "goal", "source": "inspiration"},
-	"skill":       {"parent": "skill"},
-	"note":        {"project": "project"},
-	"study":       {"project": "project"},
-	"look":        {"items": "garment", "makeup": "makeup_look"},
-	"wear":        {"look": "look"},
-	"makeup_look": {"items": "beauty_product"},
-	"beauty_use":  {"product": "beauty_product"},
+	"goal":          {"parent": "goal"},
+	"task":          {"goal": "goal", "source": "inspiration"},
+	"event":         {"goal": "goal"},
+	"climb_session": {"goal": "goal", "event": "event", "task": "task"},
+	"climb_attempt": {"route": "climb_route", "session": "climb_session"},
+	"journal":       {"goal": "goal", "session": "climb_session", "study": "study"},
+	"skill":         {"parent": "skill"},
+	"note":          {"project": "project"},
+	"study":         {"project": "project", "goal": "goal", "event": "event", "task": "task"},
+	"look":          {"items": "garment", "makeup": "makeup_look"},
+	"wear":          {"look": "look"},
+	"makeup_look":   {"items": "beauty_product"},
+	"beauty_use":    {"product": "beauty_product"},
 }
 
 var invalidLink = errors.New("invalid record link")

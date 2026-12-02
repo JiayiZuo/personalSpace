@@ -17,7 +17,7 @@ import (
 
 var kinds = map[string]bool{
 	"goal": true, "task": true, "event": true, "habit": true, "review": true,
-	"climb_plan": true, "climb_session": true, "climb_attempt": true,
+	"climb_plan": true, "climb_session": true, "climb_attempt": true, "climb_route": true,
 	"skill": true, "project": true, "resource": true, "note": true, "study": true, "card": true,
 	"inspiration": true, "journal": true, "garment": true, "look": true, "wear": true,
 	"beauty_product": true, "makeup_look": true, "beauty_use": true,
@@ -58,7 +58,7 @@ func readRecord(w http.ResponseWriter, r *http.Request) (record, bool) {
 			return entry, false
 		}
 	}
-	if entry.Kind == "climb_attempt" {
+	if entry.Kind == "climb_attempt" || entry.Kind == "climb_route" {
 		grade, ok := normalizeGrade(entry.Properties["discipline"], entry.Properties["grade"])
 		if !ok {
 			fail(w, http.StatusBadRequest, "抱石请输入 V 等级，难度请输入 YDS 等级")

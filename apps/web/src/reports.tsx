@@ -1,7 +1,6 @@
-import { Card, Empty, Select, Table } from "antd";
+import { Button, Card, Empty, Select, Space, Table } from "antd";
 import { useState } from "react";
-
-type Datum = {kind: string; date: string; properties: Record<string, string>};
+import { weekRange, weekSummary, type Entry } from "./activity";
 
 const periods = ["日", "周", "月", "季度", "年"] as const;
 type Period = typeof periods[number];
@@ -18,8 +17,34 @@ export function currentRange(period: Period, today = new Date()) {
   return [asDate(start), asDate(today)] as const;
 }
 
-export function Reports({ entries }: {entries: Datum[]}) {
+export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onReview: (date: string, existing?: Entry) => void; onOpen: (entry: Entry) => void}) {
   const [period, setPeriod] = useState<Period>("周");
+  const [offset, setOffset] = useState(0);
+  if (period === "周") {
+    const [from, to] = weekRange(offset);
+    const summary = weekSummary(entries, from, to);
+    const notes = entries.filter(entry => entry.kind === "review" && entry.properties.period === "周" && entry.date === from);
+    const highlights = [
+      {label: "完成目标", value: summary.achieved + " / " + summary.goals.length, rows: summary.goals},
+      {label: "完成任务", value: summary.completedTasks.length + " 项", rows: summary.completedTasks},
+      {label: "攀岩训练", value: summary.training.length + " 次 · " + summary.trainingMinutes + " 分钟", rows: summary.training},
+      {label: "学习投入", value: summary.studyMinutes + " 分钟", rows: summary.study},
+    ];
+    return <div className="report-grid">
+      <Card title="每周复盘" extra={<Select aria-label="复盘周期" value={period} onChange={setPeriod} options={periods.map(value => ({value, label: value}))} />}>
+        <Space wrap><Button onClick={() => setOffset(value => value - 1)}>上一周</Button>
+          <span>{from} 至 {to}</span><Button disabled={offset === 0} onClick={() => setOffset(value => value + 1)}>下一周</Button></Space>
+        {highlights.map(item => <div key={item.label} className="entry">
+          <div><strong>{item.label}</strong><div>{item.rows.map(entry => <Button key={entry.id} type="link" onClick={() => onOpen(entry)}>{entry.title}</Button>)}</div></div>
+          <span>{item.value}</span>
+        </div>)}
+      </Card>
+      <Card title="本周发现与下周行动" extra={<Button onClick={() => onReview(from, notes[0])}>{notes.length ? "编辑复盘" : "写复盘"}</Button>}>
+        {notes.length ? notes.map(note => <article key={note.id}><strong>{note.title}</strong><p className="record-body">{note.body}</p>
+          {note.properties.next && <p>下周行动 · {note.properties.next}</p>}</article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="这一周还没有手写复盘" />}
+      </Card>
+    </div>;
+  }
   const [from, to] = currentRange(period);
   const selected = entries.filter(entry => entry.date >= from && entry.date <= to);
   const tasks = selected.filter(entry => entry.kind === "task");

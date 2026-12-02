@@ -4,15 +4,21 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
+import { ClimbingTrends } from "./climbing";
+import { localDate, weekRange, type Entry } from "./activity";
 import "./style.css";
 
-type Entry = { id?: string; kind: string; title: string; date: string; body: string; properties: Record<string, string>; version: number; attachments?: {id: string; filename: string}[] };
 const api = "/api/v1";
 const linkedKinds: Record<string, string> = {
   "goal.parent": "goal", "task.goal": "goal", "skill.parent": "skill",
   "note.project": "project", "study.project": "project", "look.makeup": "makeup_look",
   "wear.look": "look", "beauty_use.product": "beauty_product",
   "look.items": "garment", "makeup_look.items": "beauty_product",
+  "task.source": "inspiration", "event.goal": "goal",
+  "climb_session.goal": "goal", "climb_session.event": "event", "climb_session.task": "task",
+  "climb_attempt.route": "climb_route", "climb_attempt.session": "climb_session",
+  "study.goal": "goal", "study.event": "event", "study.task": "task",
+  "journal.goal": "goal", "journal.session": "climb_session", "journal.study": "study",
 };
 
 async function request<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -26,10 +32,6 @@ async function request<T>(path: string, method = "GET", data?: unknown): Promise
     throw new Error(payload?.message ?? "操作失败，请重试");
   }
   return response.status === 204 ? undefined as T : response.json();
-}
-
-function localDate(now = new Date()) {
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 }
 
 function occursOn(entry: Entry, day: string) {
@@ -58,6 +60,7 @@ function App() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trash, setTrash] = useState<Entry[]>([]);
   const [editing, setEditing] = useState<Entry>();
+  const [detailId, setDetailId] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [feed, setFeed] = useState("");
@@ -153,6 +156,13 @@ function App() {
     setSaving(true);
     try {
       const entry = {...editing, ...values, properties: {...editing.properties, ...values.properties}};
+      if (entry.kind === "task" || entry.kind === "goal") {
+        if (entry.properties.status === "已完成") entry.properties.completedOn ||= localDate();
+        else delete entry.properties.completedOn;
+      }
+      if (entry.kind === "review" && entry.properties.period === "周" && entry.date) {
+        entry.date = weekRange(0, new Date(entry.date + "T12:00:00"))[0];
+      }
       if (entry.kind === "event") {
         if (entry.properties.allDay === "是") {
           entry.properties.start = entry.properties.start.slice(0, 10);
@@ -191,6 +201,12 @@ function App() {
   const matches = entries.filter(entry => [entry.title, entry.body, ...Object.values(entry.properties)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
   const todayEntries = entries.filter(entry => entry.date === today);
   const taskEntries = entries.filter(entry => entry.kind === "task" ? entry.date === today : entry.kind === "event" && occursOn(entry, today));
+  const todayTasks = taskEntries.filter(entry => entry.kind === "task").sort((a, b) =>
+    Number(a.properties.status === "已完成") - Number(b.properties.status === "已完成") ||
+    ["紧急", "重要", "一般", undefined].indexOf(a.properties.priority || undefined) - ["紧急", "重要", "一般", undefined].indexOf(b.properties.priority || undefined));
+  const todayEvents = taskEntries.filter(entry => entry.kind === "event").sort((a, b) =>
+    Number(b.properties.allDay === "是") - Number(a.properties.allDay === "是") ||
+    new Date(a.properties.start).getTime() - new Date(b.properties.start).getTime());
   const dueCards = entries.filter(entry => entry.kind === "card" && entry.properties.due && entry.properties.due <= today);
   const overdueTasks = entries.filter(entry => entry.kind === "task" && entry.date && entry.date < today && entry.properties.status !== "已完成");
   const dateWindow = new Date();
@@ -202,13 +218,60 @@ function App() {
     {label: "近 7 天学习", value: weekEntries.filter(entry => entry.kind === "study").reduce((sum, entry) => sum + (Number(entry.properties.minutes) || 0), 0), note: "分钟"},
   ];
   const wardrobeTabs = kind.startsWith("beauty") || kind === "makeup_look" ? group.kinds.slice(3) : group.kinds.slice(0, 3);
+  const entriesById = new Map(entries.map(entry => [entry.id, entry]));
+  const detail = entriesById.get(detailId);
+  const isLinked = (entry: Entry, target: Entry) => Object.entries(entry.properties).some(([key, value]) =>
+    linkedKinds[entry.kind + "." + key] === target.kind && Boolean(target.id && value.split(",").includes(target.id)));
+  const direct = detail ? entries.filter(entry => isLinked(entry, detail) || isLinked(detail, entry)) : [];
+  const contributors = detail?.kind === "goal" ? goalContributors(detail).filter(entry => !direct.includes(entry)) : [];
+
+  function goalContributors(goal: Entry) {
+    const targets = [goal];
+    const visited = new Set(targets);
+    for (const target of targets) {
+      for (const entry of entries) {
+        if (!visited.has(entry) && isLinked(entry, target)) {
+          visited.add(entry);
+          targets.push(entry);
+        }
+      }
+    }
+    return targets.slice(1);
+  }
+
+  function openReview(date: string, existing?: Entry) {
+    openEditor("review", existing ?? {
+      kind: "review", title: date + " 周复盘", date, body: "", version: 0, properties: {period: "周"},
+    });
+  }
+
+  function logActivity(source: Entry, type: "climb_session" | "study") {
+    openEditor(type, {kind: type, title: source.title, date: today, body: "", version: 0,
+      properties: {[source.kind]: source.id ?? "", goal: source.properties.goal ?? ""},
+    });
+  }
+
+  function logAttempt(source: Entry) {
+    openEditor("climb_attempt", {kind: "climb_attempt", title: source.kind === "climb_route" ? source.title : "",
+      date: source.kind === "climb_session" ? source.date : today, body: "", version: 0, properties: {
+        [source.kind === "climb_route" ? "route" : "session"]: source.id ?? "",
+        discipline: source.properties.discipline ?? "", grade: source.properties.grade ?? "", tries: "1", result: "未完成",
+      }});
+  }
 
   function renderEntries(items: Entry[]) {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无记录" />;
     return <div className="entry-list">{items.map(entry => <article className="entry" key={entry.id}>
       <div><strong>{entry.title}</strong><div className="metadata"><Tag>{catalog[entry.kind]?.label}</Tag>{entry.date} {entry.properties.status && <Tag>{entry.properties.status}</Tag>}</div>
         {entry.body && <p>{entry.body}</p>}
-        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && entry.properties[field.key]).map(field => <span key={field.key}>{field.label} · {entry.properties[field.key].split(",").map(value => entries.find(item => linkedKinds[entry.kind + "." + field.key] === item.kind && item.id === value)?.title ?? value).join("、")}</span>)}</div>
+        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && entry.properties[field.key]).map(field => {
+          const value = entry.properties[field.key];
+          const relation = linkedKinds[entry.kind + "." + field.key];
+          return <span key={field.key}>{field.label} · {relation ? value.split(",").map((id, index) => {
+            const target = entriesById.get(id);
+            return target?.kind === relation ? <Button key={id + index} type="link" size="small" onClick={() => setDetailId(id)}>{target.title}</Button> : <Tag key={id + index}>记录不可用</Tag>;
+          }) : value}</span>;
+        })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
       </div>
       <Space wrap>
@@ -218,7 +281,7 @@ function App() {
           if (file) void action(() => upload(entry, file));
         }} /></label>}
         {entry.kind === "task" && entry.properties.status !== "已完成" && <Button size="small" onClick={() => void action(async () => {
-          await request("/records/" + entry.id, "PUT", {...entry, properties: {...entry.properties, status: "已完成"}});
+          await request("/records/" + entry.id, "PUT", {...entry, properties: {...entry.properties, status: "已完成", completedOn: today}});
           await refresh();
         })}>完成</Button>}
         {entry.kind === "task" && entry.properties.status !== "已完成" && <Button size="small" onClick={() => void action(async () => {
@@ -236,6 +299,16 @@ function App() {
         {entry.kind === "inspiration" && <Button size="small" onClick={() => openEditor("task", {
           kind: "task", title: entry.title, body: entry.body, date: today, version: 0, properties: {source: entry.id ?? ""},
         })}>转为任务</Button>}
+        {(entry.kind === "task" || entry.kind === "event") && <>
+          <Button size="small" onClick={() => logActivity(entry, "climb_session")}>记训练</Button>
+          <Button size="small" onClick={() => logActivity(entry, "study")}>记学习</Button>
+        </>}
+        {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>记尝试</Button>}
+        {(entry.kind === "study" || entry.kind === "climb_session") && <Button size="small" onClick={() => openEditor("journal", {
+          kind: "journal", title: entry.title, date: today, body: "", version: 0,
+          properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
+        })}>记日记</Button>}
+        <Button size="small" onClick={() => setDetailId(entry.id)}>查看关联</Button>
         <Button size="small" onClick={() => openEditor(entry.kind, entry)}>编辑</Button>
         <Popconfirm title="移到回收站？" onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>删除</Button></Popconfirm>
       </Space>
@@ -255,7 +328,7 @@ function App() {
       }}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav>
       <Button className="logout" onClick={() => void action(async () => {
         await request("/auth/logout", "POST");
-        setUser(null); setEntries([]); setTrash([]); setFeed(""); setSearch(""); setPage("today"); setEditing(undefined); setTimerStarted(undefined);
+        setUser(null); setEntries([]); setTrash([]); setFeed(""); setSearch(""); setPage("today"); setEditing(undefined); setDetailId(undefined); setTimerStarted(undefined);
       })}>退出登录</Button>
     </aside>
     <main className="workspace">
@@ -265,10 +338,19 @@ function App() {
       {search.trim() ? <Card title="搜索结果">{renderEntries(matches)}</Card> : <>
         <div className="page-heading"><h1>{group.label}</h1>{page === "today" && <p>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" }).format(new Date())}</p>}</div>
         {page === "today" && <div className="stats">{stats.map(stat => <Card key={stat.label} className="stat"><span>{stat.label}</span><div>{stat.value}<small>{stat.note}</small></div></Card>)}</div>}
-        {page === "today" && (overdueTasks.length > 0 || dueCards.length > 0) && <Card className="attention" title="待处理">{renderEntries([...overdueTasks, ...dueCards])}</Card>}
-        {page === "today" && <div className="today-grid"><Card title="今日日程与任务" extra={<Button onClick={() => openEditor("event")}>添加日程</Button>}>{renderEntries(taskEntries)}</Card>
-          <Card title="快速记录"><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{catalog[type].label}</Button>)}</div></Card></div>}
-        {page === "reports" && <Reports entries={entries} />}
+        {page === "today" && overdueTasks.length > 0 && <Card className="attention" title="逾期任务">{renderEntries(overdueTasks)}</Card>}
+        {page === "today" && <div className="today-grid">
+          <div className="dashboard-stack">
+            <Card title="今日日程" extra={<Button onClick={() => openEditor("event")}>添加日程</Button>}>{renderEntries(todayEvents)}</Card>
+            <Card title={`今日任务（${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length}）`} extra={<Button onClick={() => openEditor("task")}>添加任务</Button>}>{renderEntries(todayTasks)}</Card>
+          </div>
+          <div className="dashboard-stack">
+            <Card title="快速记录"><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{catalog[type].label}</Button>)}</div></Card>
+            <Card title="到期复习">{renderEntries(dueCards)}</Card>
+          </div>
+        </div>}
+        {page === "reports" && <Reports entries={entries} onReview={openReview} onOpen={entry => setDetailId(entry.id)} />}
+        {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {group.kinds.length > 0 && <Card>
           {page === "wardrobe" && <Tabs activeKey={wardrobeTabs[0]} onChange={setKind} items={[{key: "garment", label: "穿搭"}, {key: "beauty_product", label: "美妆"}]} />}
           <Tabs activeKey={kind} onChange={setKind} items={(page === "wardrobe" ? wardrobeTabs : group.kinds).map(type => ({key: type, label: catalog[type].label}))} />
@@ -313,6 +395,27 @@ function App() {
         </div>}
       </>}
     </main>
+    <Modal title={detail?.title} open={!!detail} onCancel={() => setDetailId(undefined)} footer={null}>
+      {detail && <>
+        <div className="metadata"><Tag>{catalog[detail.kind]?.label}</Tag>{detail.date}</div>
+        {detail.body && <p className="record-body">{detail.body}</p>}
+        <Space wrap className="actions">
+          <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>编辑记录</Button>
+          {detail.kind === "goal" && <Button type="primary" onClick={() => {
+            setDetailId(undefined);
+            openEditor("task", {kind: "task", title: "", date: today, body: "", version: 0, properties: {goal: detail.id ?? ""}});
+          }}>添加关联任务</Button>}
+          {(detail.kind === "climb_route" || detail.kind === "climb_session") &&
+            <Button type="primary" onClick={() => {setDetailId(undefined); logAttempt(detail);}}>记尝试</Button>}
+        </Space>
+        <h3>关联记录</h3>
+        {direct.length || contributors.length ? [...direct, ...contributors].map(entry => <div className="entry" key={entry.id}>
+          <Button type="link" onClick={() => setDetailId(entry.id)}>{entry.title}</Button>
+          <div className="metadata"><Tag>{catalog[entry.kind]?.label}</Tag>{entry.date}
+            {entry.kind === "climb_attempt" && <span>{entry.properties.tries || "1"} 次 · {entry.properties.result}</span>}</div>
+        </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无关联记录" />}
+      </>}
+    </Modal>
     <Modal forceRender title={editing ? (editing.id ? "编辑" : "新建") + catalog[editing.kind].label : ""} open={!!editing} onCancel={() => setEditing(undefined)} onOk={() => form.submit()} okText="保存" cancelText="取消" confirmLoading={saving}>
       <Form form={form} layout="vertical" onFinish={save} requiredMark={false}>
         <Form.Item name="title" label="标题" rules={[{required:true, whitespace:true}]}><Input maxLength={200} /></Form.Item>
@@ -328,14 +431,21 @@ function App() {
             return <Form.Item key={field.key} name={["properties", field.key]} label={field.label}
               getValueProps={multiple ? (value?: string) => ({value: value ? value.split(",") : []}) : undefined}
               getValueFromEvent={multiple ? (values: string[]) => values.join(",") : undefined}>
-              <Select allowClear mode={multiple ? "multiple" : undefined} options={options} />
+              <Select allowClear showSearch optionFilterProp="label" mode={multiple ? "multiple" : undefined} options={options} onChange={(id: string | undefined) => {
+                if (editing.kind !== "climb_attempt" || field.key !== "route" || !id) return;
+                const route = entriesById.get(id);
+                if (!route) return;
+                if (!form.getFieldValue("title")) form.setFieldValue("title", route.title);
+                form.setFieldValue(["properties", "discipline"], route.properties.discipline);
+                form.setFieldValue(["properties", "grade"], route.properties.grade);
+              }} />
             </Form.Item>;
           }
           return <Form.Item key={field.key} name={["properties", field.key]} label={field.label}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: value}))} />
             : <Input type={field.type || "text"} />}</Form.Item>;
         })}
-        <Form.Item name="body" label="内容"><Input.TextArea rows={4} maxLength={15000} /></Form.Item>
+        <Form.Item name="body" label={editing?.kind === "review" ? "本周发现" : "内容"}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>
       </Form>
     </Modal>
   </div>;

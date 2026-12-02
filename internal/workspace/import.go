@@ -34,7 +34,7 @@ func (s Server) importRecords(w http.ResponseWriter, r *http.Request, owner stri
 				return
 			}
 		}
-		if entry.Kind == "climb_attempt" {
+		if entry.Kind == "climb_attempt" || entry.Kind == "climb_route" {
 			grade, ok := normalizeGrade(entry.Properties["discipline"], entry.Properties["grade"])
 			if !ok {
 				fail(w, http.StatusBadRequest, "导入文件包含无效攀岩等级")
