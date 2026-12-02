@@ -24,16 +24,20 @@ import (
 const sessionDuration = 7 * 24 * time.Hour
 
 type Server struct {
-	CloudAttachments *S3Storage
-	AttachmentRoot   string
-	DB               *sql.DB
-	Redis            *redis.Client
-	Origin           string
-	SecureCookies    bool
+	AttachmentsDisabled bool
+	CloudAttachments    *S3Storage
+	AttachmentRoot      string
+	DB                  *sql.DB
+	Redis               *redis.Client
+	Origin              string
+	SecureCookies       bool
 }
 
 func (s Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/capabilities", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, http.StatusOK, map[string]bool{"attachments": !s.AttachmentsDisabled})
+	})
 	mux.HandleFunc("POST /api/v1/auth/register", s.register)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
@@ -47,8 +51,10 @@ func (s Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/records/{id}/restore", s.withOwner(s.restore))
 	mux.HandleFunc("GET /api/v1/export", s.withOwner(s.export))
 	mux.HandleFunc("POST /api/v1/import", s.withOwner(s.importRecords))
-	mux.HandleFunc("POST /api/v1/records/{id}/attachments", s.withOwner(s.upload))
-	mux.HandleFunc("GET /api/v1/attachments/{id}", s.withOwner(s.downloadAttachment))
+	if !s.AttachmentsDisabled {
+		mux.HandleFunc("POST /api/v1/records/{id}/attachments", s.withOwner(s.upload))
+		mux.HandleFunc("GET /api/v1/attachments/{id}", s.withOwner(s.downloadAttachment))
+	}
 	ical.Handler{DB: s.DB, Events: s.events, Owner: s.owner}.Register(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")

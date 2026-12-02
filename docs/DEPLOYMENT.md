@@ -5,11 +5,10 @@
 使用根目录的 `render.yaml` 创建 Blueprint。它部署一个免费 Docker Web Service 和一个免费 Key Value 实例。Render 提供 HTTPS 与 `onrender.com` 地址。Web Service 会休眠，会话缓存重启后需要重新登录。
 
 1. 在 [TiDB Cloud](https://tidbcloud.com/) 创建 MySQL-compatible Starter 实例，将消费上限设置为 0。创建应用专用数据库，依次执行 `db/migrations` 中的 000001、000002 和 000004 的 up SQL。Render 方案停用 Kafka，跳过含 MySQL 触发器的 000003。使用 TLS，优先把数据库网络放行范围限制为 Render 服务的出站地址及执行迁移所需的管理地址。
-2. 创建私有 S3 兼容存储桶和仅具该桶权限的应用凭据。可以选用已有的对象存储，或使用 [Cloudflare R2 免费额度](https://developers.cloudflare.com/r2/pricing/)。R2 的免费额度有上限，超额可能计费。若必须保证零支出，先确认存储账户的计费设置。
-3. 将源代码放入你授权的 Git 仓库，在 [Render Dashboard](https://dashboard.render.com/) 选择 New Blueprint 并连接该仓库。在控制台填写数据库 DSN 和对象存储凭据。DSN 格式为 `USER:PASSWORD@tcp(HOST:4000)/DB?tls=true`。R2 的 S3 endpoint 格式为 `https://ACCOUNT_ID.r2.cloudflarestorage.com`。敏感值保存在平台控制台。
-4. 部署成功后访问服务地址的 `/healthz`。在测试账户中验证注册、保存日记、上传并下载附件，再验证一次重新部署后的数据读取。若启用自定义域名，将 `APP_ORIGIN` 设为用户实际访问的 HTTPS 地址。
+2. 将源代码推送到已授权的 Git 仓库，在 [Render Dashboard](https://dashboard.render.com/) 选择 New Blueprint 并连接该仓库。只需手动填写 `MYSQL_DSN`，格式为 `USER:PASSWORD@tcp(HOST:4000)/DB?tls=true`。连接信息保存在平台控制台。
+3. 部署成功后访问服务地址的 `/healthz`。验证注册和保存日记，再验证重新部署后的数据读取。若启用自定义域名，将 `APP_ORIGIN` 设为实际访问的 HTTPS 地址。
 
-Render 免费版无持久盘。应用会拒绝在 Render 上以本地附件模式启动。Render 方案的数据库使用 MySQL 协议兼容服务，真实 TiDB 环境仍需执行上线验证。
+Render 免费版无持久盘。Blueprint 默认设置 `ATTACHMENT_BACKEND=disabled`，界面隐藏上传入口。需要附件时，可以在部署配置中改为 `s3`，并配置私有桶对应的 `S3_ENDPOINT`、`S3_REGION`、`S3_BUCKET`、`S3_ACCESS_KEY` 和 `S3_SECRET_KEY`。Render 方案的数据库使用 MySQL 协议兼容服务，真实 TiDB 环境仍需执行上线验证。
 
 ## Oracle Cloud Always Free
 

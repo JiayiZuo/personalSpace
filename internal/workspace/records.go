@@ -111,9 +111,11 @@ func (s Server) list(w http.ResponseWriter, r *http.Request, owner string) {
 		fail(w, http.StatusInternalServerError, "读取记录失败")
 		return
 	}
-	if err = s.addAttachments(r.Context(), owner, entries); err != nil {
-		fail(w, http.StatusInternalServerError, "读取附件失败")
-		return
+	if !s.AttachmentsDisabled {
+		if err = s.addAttachments(r.Context(), owner, entries); err != nil {
+			fail(w, http.StatusInternalServerError, "读取附件失败")
+			return
+		}
 	}
 	reply(w, http.StatusOK, entries)
 }

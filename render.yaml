@@ -14,17 +14,7 @@ services:
           name: personal-space-cache
           property: connectionString
       - key: ATTACHMENT_BACKEND
-        value: s3
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_REGION
-        value: auto
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY
-        sync: false
-      - key: S3_SECRET_KEY
-        sync: false
+        value: disabled
   - type: keyvalue
     name: personal-space-cache
     plan: free

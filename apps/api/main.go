@@ -47,14 +47,13 @@ func main() {
 	defer cache.Close()
 	origin := strings.TrimRight(env("APP_ORIGIN", env("RENDER_EXTERNAL_URL", "http://localhost:5173")), "/")
 	root := env("ATTACHMENT_ROOT", "data/attachments")
-	if err := os.MkdirAll(root, 0700); err != nil {
-		log.Fatal(err)
-	}
 	app := workspace.Server{DB: db, Redis: cache, Origin: origin, SecureCookies: strings.HasPrefix(origin, "https://"), AttachmentRoot: root}
 	switch env("ATTACHMENT_BACKEND", "local") {
+	case "disabled":
+		app.AttachmentsDisabled = true
 	case "local":
 		if os.Getenv("RENDER_EXTERNAL_URL") != "" {
-			log.Fatal("Render requires ATTACHMENT_BACKEND=s3 for durable uploads")
+			log.Fatal("Render requires ATTACHMENT_BACKEND=disabled or s3")
 		}
 	case "s3":
 		bucket, accessKey, secretKey := os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY")
@@ -63,7 +62,12 @@ func main() {
 		}
 		app.CloudAttachments = workspace.NewS3Storage(os.Getenv("S3_ENDPOINT"), env("S3_REGION", "auto"), bucket, accessKey, secretKey)
 	default:
-		log.Fatal("ATTACHMENT_BACKEND must be local or s3")
+		log.Fatal("ATTACHMENT_BACKEND must be local, s3 or disabled")
+	}
+	if !app.AttachmentsDisabled {
+		if err := os.MkdirAll(root, 0700); err != nil {
+			log.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

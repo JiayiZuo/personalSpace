@@ -49,6 +49,7 @@ function occursOn(entry: Entry, day: string) {
 
 function App() {
   const [user, setUser] = useState<string | null | undefined>();
+  const [attachmentsEnabled, setAttachmentsEnabled] = useState(false);
   const [signup, setSignup] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [page, setPage] = useState("today");
@@ -67,6 +68,14 @@ function App() {
   const [timerNow, setTimerNow] = useState(Date.now);
   const [notice, holder] = message.useMessage();
   const [form] = Form.useForm<Entry>();
+
+  useEffect(() => {
+    let active = true;
+    request<{attachments: boolean}>("/capabilities").then(config => {
+      if (active) setAttachmentsEnabled(config.attachments);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -203,11 +212,11 @@ function App() {
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
       </div>
       <Space wrap>
-        <label className="upload">添加附件<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
+        {attachmentsEnabled && <label className="upload">添加附件<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
           if (file) void action(() => upload(entry, file));
-        }} /></label>
+        }} /></label>}
         {entry.kind === "task" && entry.properties.status !== "已完成" && <Button size="small" onClick={() => void action(async () => {
           await request("/records/" + entry.id, "PUT", {...entry, properties: {...entry.properties, status: "已完成"}});
           await refresh();
@@ -279,7 +288,7 @@ function App() {
         </Card>}
         {page === "settings" && <div className="settings-grid">
           <Card title="数据与订阅"><Space wrap><Button href={api + "/export"}>导出 JSON</Button><Button href={api + "/calendar/export.ics"}>下载 ICS</Button></Space>
-            <p>JSON 导入为新增副本。文件附件随服务器备份单独保存。</p>
+            <p>JSON 导入为新增副本。{attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用附件上传。"}</p>
             <label className="upload">导入 JSON<input type="file" accept=".json,application/json" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
