@@ -30,6 +30,7 @@ p{line-height:1.6}
 .report-grid{margin-bottom:16px}
 .record-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .public-space{max-width:900px}
+.profile-page{max-width:720px}
 .public-space>.ant-alert,.public-space>.ant-spin{margin-top:16px;display:block}
 .entry{padding:14px 0;border-bottom:1px solid #ede9f3;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;overflow-wrap:anywhere}
 .entry:last-child{border-bottom:0}

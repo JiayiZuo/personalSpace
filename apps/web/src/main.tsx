@@ -371,8 +371,8 @@ function App() {
           {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate))))}
         </Card>}
         {page === "people" && <PeopleSearch request={request} />}
+        {page === "profile" && <div className="profile-page"><ProfileEditor request={request} /></div>}
         {page === "settings" && <div className="settings-grid">
-          <ProfileEditor request={request} />
           <Card title="数据与订阅"><Space wrap><Button href={api + "/export"}>导出 JSON</Button><Button href={api + "/calendar/export.ics"}>下载 ICS</Button></Space>
             <p>JSON 导入为新增副本。{attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用附件上传。"}</p>
             <label className="upload">导入 JSON<input type="file" accept=".json,application/json" onChange={event => {
