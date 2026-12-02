@@ -67,6 +67,9 @@ const rows = `
 打卡|打卡|Check in|Valider|チェックイン
 已复习|已複習|Reviewed|Révisé|復習済み
 转为任务|轉為任務|Turn into task|Transformer en tâche|タスクに変換
+写成日记|寫成日記|Write as journal entry|Transformer en entrée de journal|日記にする
+关联日记|關聯日記|Linked journal entries|Entrées de journal liées|関連する日記
+关联灵感|關聯靈感|Linked ideas|Idées liées|関連するアイデア
 记训练|記訓練|Log training|Noter l’entraînement|トレーニングを記録
 记学习|記學習|Log study|Noter l’étude|学習を記録
 记尝试|記嘗試|Log attempt|Noter un essai|トライを記録

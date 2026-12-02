@@ -21,6 +21,7 @@ const linkedKinds: Record<string, string> = {
   "climb_attempt.route": "climb_route", "climb_attempt.session": "climb_session",
   "study.goal": "goal", "study.event": "event", "study.task": "task",
   "journal.goal": "goal", "journal.session": "climb_session", "journal.study": "study",
+  "journal.inspirations": "inspiration", "inspiration.journals": "journal",
 };
 
 async function request<T>(path: string, method = "GET", data?: unknown): Promise<T> {
@@ -354,6 +355,9 @@ function App() {
         {entry.kind === "inspiration" && <Button size="small" onClick={() => openEditor("task", {
           kind: "task", title: entry.title, body: entry.body, date: today, version: 0, properties: {source: entry.id ?? ""},
         })}>{t("转为任务")}</Button>}
+        {entry.kind === "inspiration" && <Button size="small" onClick={() => openEditor("journal", {
+          kind: "journal", title: entry.title, body: entry.body, date: today, version: 0, properties: {inspirations: entry.id ?? ""},
+        })}>{t("写成日记")}</Button>}
         {(entry.kind === "task" || entry.kind === "event") && <>
           <Button size="small" onClick={() => logActivity(entry, "climb_session")}>{t("记训练")}</Button>
           <Button size="small" onClick={() => logActivity(entry, "study")}>{t("记学习")}</Button>
@@ -490,7 +494,7 @@ function App() {
           </Form.Item>;
           const relation = linkedKinds[editing.kind + "." + field.key];
           if (relation) {
-            const multiple = field.key === "items" || (editing.kind === "event" && field.key === "goal");
+            const multiple = ["items", "journals", "inspirations"].includes(field.key) || (editing.kind === "event" && field.key === "goal");
             const options = entries.filter(entry => entry.kind === relation && entry.id !== editing.id).map(entry => ({ value: entry.id!, label: entry.title }));
             return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
               getValueProps={multiple ? (value?: string) => ({value: value ? value.split(",") : []}) : undefined}

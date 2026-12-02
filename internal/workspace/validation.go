@@ -33,7 +33,8 @@ var related = map[string]map[string]string{
 	"event":         {"goal": "goal", "task": "task"},
 	"climb_session": {"goal": "goal", "event": "event", "task": "task"},
 	"climb_attempt": {"route": "climb_route", "session": "climb_session"},
-	"journal":       {"goal": "goal", "session": "climb_session", "study": "study"},
+	"journal":       {"goal": "goal", "session": "climb_session", "study": "study", "inspirations": "inspiration"},
+	"inspiration":   {"journals": "journal"},
 	"skill":         {"parent": "skill"},
 	"note":          {"project": "project"},
 	"study":         {"project": "project", "goal": "goal", "event": "event", "task": "task"},
@@ -52,7 +53,7 @@ func (s Server) validateLinks(ctx context.Context, owner string, entry record) e
 			continue
 		}
 		targets := strings.Split(value, ",")
-		multiple := key == "items" || (entry.Kind == "event" && key == "goal")
+		multiple := key == "items" || key == "journals" || key == "inspirations" || (entry.Kind == "event" && key == "goal")
 		if len(targets) > 30 || (!multiple && len(targets) != 1) {
 			return invalidLink
 		}
