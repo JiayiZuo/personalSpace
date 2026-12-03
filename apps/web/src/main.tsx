@@ -1,4 +1,4 @@
-import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Popconfirm, Select, Space, Spin, Tabs, Tag, message } from "antd";
+import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Popconfirm, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
@@ -73,7 +73,7 @@ function App() {
   const [feed, setFeed] = useState("");
   const [includeTitles, setIncludeTitles] = useState(false);
   const [eventDate, setEventDate] = useState("");
-  const [period, setPeriod] = useState("全部");
+  const [goalPeriods, setGoalPeriods] = useState<string[]>([]);
   const [timerStarted, setTimerStarted] = useState<number>();
   const [timerNow, setTimerNow] = useState(Date.now);
   const [notice, holder] = message.useMessage();
@@ -313,22 +313,38 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], calendarCards = false) {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" = "list") {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
-    return <div className={calendarCards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
+    const calendarCards = layout === "event";
+    const goalCards = layout === "goal";
+    const cards = layout !== "list";
+    return <div className={cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
       const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
       const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
-      return <article className={calendarCards ? "entry schedule-card schedule-" + tone : "entry"} key={entry.id}>
+      const rawProgress = goalCards ? entry.properties.progress?.trim() : undefined;
+      const numericProgress = rawProgress ? Number(rawProgress) : NaN;
+      const progress = Number.isFinite(numericProgress) ? Math.min(100, Math.max(0, numericProgress)) : null;
+      const cardStyle = calendarCards ? "schedule-" + tone : "goal-card";
+      return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
           <span className="schedule-badge">{t(tone === "current" ? "今天" : tone === "past" ? "已过去" : "未来")}</span>
           {shownDate && <time dateTime={shownDate}>{new Intl.DateTimeFormat(language, {dateStyle: "medium", timeZone: "UTC"}).format(new Date(shownDate + "T00:00:00Z"))}</time>}
         </div>}
-        {calendarCards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
-        <div className="metadata">{!calendarCards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
+        {goalCards && <div className="schedule-card-header">
+          <span className="schedule-badge">{t(entry.properties.period || "目标")}</span>
+          {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
+        </div>}
+        {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
+        <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
         {entry.body && <p>{entry.body}</p>}
-        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && entry.properties[field.key]).map(field => {
+        {goalCards && <div className="goal-progress">
+          <span>{t("进度（%）")}</span>
+          {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
+            <Progress percent={progress} aria-label={t("进度（%）")} />}
+        </div>}
+        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
           const relation = linkedKinds[entry.kind + "." + field.key];
           const displayed = entry.kind === "event" && (field.key === "start" || field.key === "end") && entry.properties.allDay !== "是"
@@ -341,7 +357,7 @@ function App() {
         })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
       </div>
-      <Space wrap className={calendarCards ? "schedule-card-actions" : undefined}>
+      <Space wrap className={cards ? "schedule-card-actions" : undefined}>
         {attachmentsEnabled && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -395,7 +411,7 @@ function App() {
         setPage(item.id);
         setSearch("");
         setEventDate("");
-        setPeriod("全部");
+        setGoalPeriods([]);
         if (item.kinds[0]) setKind(item.kinds[0]);
       }}><span aria-hidden="true">{item.icon}</span>{t(item.label)}</button>)}</nav>
       <Button className="logout" onClick={() => void action(async () => {
@@ -437,9 +453,11 @@ function App() {
               <Button onClick={() => setTimerStarted(undefined)}>{t("取消计时")}</Button>
             </>}
           </Space>}
-          {kind === "goal" && <Select value={period} onChange={setPeriod} options={["全部", "年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
+          {kind === "goal" && <Select mode="multiple" allowClear className="goal-period-filter" aria-label={t("按周期筛选目标")}
+            placeholder={t("全部周期")} value={goalPeriods} onChange={setGoalPeriods}
+            options={["年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
-          {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone))), kind === "event")}
+          {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || !goalPeriods.length || goalPeriods.includes(entry.properties.period)) && (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone))), kind === "event" || kind === "goal" ? kind : "list")}
         </Card>}
         {page === "people" && <PeopleSearch request={request} />}
         {page === "profile" && <div className="profile-page dashboard-stack"><ThemePicker save={savePreferences} /><ProfileEditor request={request} images={profileImages}

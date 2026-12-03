@@ -204,6 +204,9 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 周期|週期|Period|Période|期間
 上级目标|上層目標|Parent goal|Objectif parent|上位目標
 进度（%）|進度（%）|Progress (%)|Progression (%)|進捗（%）
+未填写进度|未填寫進度|No progress entered|Aucune progression renseignée|進捗未入力
+按周期筛选目标|按週期篩選目標|Filter goals by period|Filtrer les objectifs par période|期間で目標を絞り込む
+全部周期|所有週期|All periods|Toutes les périodes|すべての期間
 优先级|優先順序|Priority|Priorité|優先度
 预计分钟数|預計分鐘數|Estimated minutes|Durée estimée (min)|予定時間（分）
 关联目标|關聯目標|Linked goals|Objectifs liés|関連目標
