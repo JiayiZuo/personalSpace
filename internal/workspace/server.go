@@ -47,6 +47,7 @@ func (s Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/records", s.withOwner(s.list))
 	mux.HandleFunc("POST /api/v1/records", s.withOwner(s.create))
 	mux.HandleFunc("PUT /api/v1/records/{id}", s.withOwner(s.update))
+	mux.HandleFunc("GET /api/v1/records/{id}/vocabulary.docx", s.withOwner(s.exportVocabulary))
 	mux.HandleFunc("DELETE /api/v1/records/{id}", s.withOwner(s.remove))
 	mux.HandleFunc("POST /api/v1/records/{id}/restore", s.withOwner(s.restore))
 	mux.HandleFunc("POST /api/v1/tasks/{id}/schedule", s.withOwner(s.scheduleTask))

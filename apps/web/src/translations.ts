@@ -192,6 +192,7 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 卡片类型|卡片類型|Card type|Type de carte|カードの種類
 普通复习卡|一般複習卡|Standard review card|Carte standard|通常の復習カード
 单词卡|單字卡|Vocabulary card|Carte de vocabulaire|単語カード
+导出 Word|匯出 Word|Export to Word|Exporter vers Word|Word にエクスポート
 内容模板|內容範本|Content template|Modèle de contenu|コンテンツテンプレート
 单词卡模板|單字卡範本|Vocabulary template|Modèle de vocabulaire|単語カードテンプレート
 普通文本|一般文字|Plain text|Texte brut|プレーンテキスト

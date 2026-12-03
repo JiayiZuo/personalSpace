@@ -13,8 +13,9 @@ import "./style.css";
 
 const api = "/api/v1";
 const learningCategoryKinds = new Set(["resource", "note", "card"]);
-const usesVocabularyTemplate = (entry: Entry) => entry.kind === "card" &&
-  entry.properties.cardType === "单词卡" && entry.properties.cardTemplate === "vocabulary";
+const isVocabulary = (entry: Entry) => entry.kind === "card" && entry.properties.cardType === "单词卡";
+const usesVocabularyTemplate = (entry: Entry) => isVocabulary(entry) && entry.properties.cardTemplate === "vocabulary";
+const vocabularyExportURL = (id: string) => api + "/records/" + encodeURIComponent(id) + "/vocabulary.docx";
 const linkedKinds: Record<string, string> = {
   "goal.parent": "goal", "task.goal": "goal", "skill.parent": "skill",
   "note.project": "project", "study.project": "project", "look.makeup": "makeup_look",
@@ -407,6 +408,7 @@ function App() {
           kind: "journal", title: entry.title, date: today, body: "", version: 0,
           properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
         })}>{t("记日记")}</Button>}
+        {entry.id && isVocabulary(entry) && <Button size="small" href={vocabularyExportURL(entry.id)} download>{t("导出 Word")}</Button>}
         <Button size="small" onClick={() => setDetailId(entry.id)}>{t("查看关联")}</Button>
         <Button size="small" onClick={() => openEditor(entry.kind, entry)}>{t("编辑")}</Button>
         <Popconfirm title={t("移到回收站？")} onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>{t("删除")}</Button></Popconfirm>
@@ -545,6 +547,7 @@ function App() {
         {detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
         <Space wrap className="actions">
           <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>{t("编辑记录")}</Button>
+          {detail.id && isVocabulary(detail) && <Button href={vocabularyExportURL(detail.id)} download>{t("导出 Word")}</Button>}
           {detail.kind === "goal" && <Button type="primary" onClick={() => {
             setDetailId(undefined);
             openEditor("task", {kind: "task", title: "", date: today, body: "", version: 0, properties: {goal: detail.id ?? ""}});
