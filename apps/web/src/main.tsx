@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
+import { VocabularyTable } from "./vocabulary";
 import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
 import { weekRange, type Entry } from "./activity";
 import { defaultPreferences, PreferencesProvider, RegionalSettings, ThemePicker, usePreferences, type Preferences } from "./preferences";
@@ -12,6 +13,8 @@ import "./style.css";
 
 const api = "/api/v1";
 const learningCategoryKinds = new Set(["resource", "note", "card"]);
+const usesVocabularyTemplate = (entry: Entry) => entry.kind === "card" &&
+  entry.properties.cardType === "单词卡" && entry.properties.cardTemplate === "vocabulary";
 const linkedKinds: Record<string, string> = {
   "goal.parent": "goal", "task.goal": "goal", "skill.parent": "skill",
   "note.project": "project", "study.project": "project", "look.makeup": "makeup_look",
@@ -349,7 +352,7 @@ function App() {
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
-        {entry.body && <p>{entry.body}</p>}
+        {entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
         {goalCards && <div className="goal-progress">
           <span>{t("进度（%）")}</span>
           {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
@@ -539,7 +542,7 @@ function App() {
     <Modal title={detail?.title} open={!!detail} onCancel={() => setDetailId(undefined)} footer={null}>
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
-        {detail.body && <p className="record-body">{detail.body}</p>}
+        {detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
         <Space wrap className="actions">
           <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>{t("编辑记录")}</Button>
           {detail.kind === "goal" && <Button type="primary" onClick={() => {
@@ -593,7 +596,21 @@ function App() {
             : <Input type={field.type || "text"} />}</Form.Item>;
         })}
         <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
-        <Form.Item name="body" label={t(editing?.kind === "review" ? "本周发现" : "内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>
+        {editing?.kind === "card" ? <Form.Item noStyle shouldUpdate={(before, after) =>
+          before.properties?.cardType !== after.properties?.cardType || before.properties?.cardTemplate !== after.properties?.cardTemplate}>
+          {({getFieldValue}) => {
+            const vocabulary = getFieldValue(["properties", "cardType"]) === "单词卡";
+            const table = vocabulary && getFieldValue(["properties", "cardTemplate"]) === "vocabulary";
+            return <>
+              {vocabulary && <Form.Item name={["properties", "cardTemplate"]} label={t("内容模板")}>
+                <Select allowClear placeholder={t("普通文本")} options={[{value: "vocabulary", label: t("单词卡模板")}]} />
+              </Form.Item>}
+              <Form.Item name="body" label={t("内容")}>
+                {table ? <VocabularyTable /> : <Input.TextArea rows={4} maxLength={15000} />}
+              </Form.Item>
+            </>;
+          }}
+        </Form.Item> : <Form.Item name="body" label={t(editing?.kind === "review" ? "本周发现" : "内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>}
         <Form.Item name={["properties", "visibility"]} label={t("记录可见性")}
           getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}
           extra={t("公开后，开启公开主页时，任何访客都能看到这条记录的标题、日期和正文。关联记录、附件和其他字段保持私密。")}>

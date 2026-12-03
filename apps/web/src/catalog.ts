@@ -20,7 +20,7 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
   resource: { label: "学习资料", fields: [field("category", "品类"), field("type", "资料类型", ["书", "课程", "文章", "视频"]), field("url", "链接"), field("status", "状态", state)] },
   note: { label: "笔记", fields: [field("category", "品类"), field("project", "相关项目")] },
   study: { label: "学习记录", fields: [number("minutes", "学习分钟数"), field("project", "相关项目"), field("next", "下一步"), field("goal", "目标"), field("event", "来源日程"), field("task", "来源任务")] },
-  card: { label: "复习卡", fields: [field("category", "品类"), field("answer", "答案"), date("due", "下次复习日期")] },
+  card: { label: "复习卡", fields: [field("category", "品类"), field("cardType", "卡片类型", ["普通复习卡", "单词卡"]), field("answer", "答案"), date("due", "下次复习日期")] },
   inspiration: { label: "灵感", fields: [field("source", "来源"), field("journals", "关联日记")] },
   journal: { label: "日记", fields: [field("mood", "心情", ["开心", "平静", "疲惫", "低落"]), field("place", "地点"), field("goal", "目标"), field("session", "训练日志"), field("study", "学习记录"), field("inspirations", "关联灵感")] },
   garment: { label: "衣橱单品", fields: [field("category", "品类"), field("color", "颜色"), field("season", "季节"), number("price", "价格（元）"), field("status", "状态", ["在用", "待清洗", "收纳", "闲置", "淘汰"])] },

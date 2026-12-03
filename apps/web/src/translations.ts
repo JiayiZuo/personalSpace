@@ -189,6 +189,17 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 笔记|筆記|Note|Note|ノート
 学习记录|學習記錄|Study log|Journal d’étude|学習記録
 复习卡|複習卡|Review card|Carte de révision|復習カード
+卡片类型|卡片類型|Card type|Type de carte|カードの種類
+普通复习卡|一般複習卡|Standard review card|Carte standard|通常の復習カード
+单词卡|單字卡|Vocabulary card|Carte de vocabulaire|単語カード
+内容模板|內容範本|Content template|Modèle de contenu|コンテンツテンプレート
+单词卡模板|單字卡範本|Vocabulary template|Modèle de vocabulaire|単語カードテンプレート
+普通文本|一般文字|Plain text|Texte brut|プレーンテキスト
+日语|日語|Japanese|Japonais|日本語
+罗马音|羅馬音|Romaji|Rōmaji|ローマ字
+意思|意思|Meaning|Signification|意味
+添加一行|新增一列|Add row|Ajouter une ligne|行を追加
+移除这一行|移除此列|Remove row|Supprimer cette ligne|この行を削除
 灵感|靈感|Idea|Idée|アイデア
 日记|日記|Journal|Journal|日記
 衣橱单品|衣櫥單品|Wardrobe item|Article de garde-robe|衣類アイテム

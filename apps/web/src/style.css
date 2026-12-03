@@ -32,6 +32,12 @@ p{line-height:1.6}
 .dashboard-stack{display:grid;gap:16px;align-content:start}
 .report-grid{margin-bottom:16px}
 .record-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.entry-content{min-width:0}
+.vocabulary-table-wrap{margin:8px 0;overflow-x:auto}
+.vocabulary-table{width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:8px}
+.vocabulary-table th,.vocabulary-table td{width:33.333%;padding:6px 8px;border:1px solid var(--theme-border,#e4dfee);text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:normal}
+.vocabulary-table th{background:var(--theme-soft,#eee7fb);color:var(--theme-strong,#503688)}
+.vocabulary-remove{margin-top:4px;max-width:100%}
 .public-space{max-width:900px}
 .profile-page{max-width:720px}
 .theme-swatch{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #767080}
