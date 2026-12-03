@@ -2,6 +2,9 @@
 const rows = `
 个人空间|個人空間|Personal Space|Espace personnel|パーソナルスペース
 今日|今日|Today|Aujourd’hui|今日
+今天|今天|Today|Aujourd’hui|今日
+已过去|已過去|Past|Passé|過去
+未来|未來|Upcoming|À venir|今後
 规划与日程|規劃與行程|Planning and calendar|Planification et agenda|計画と予定
 攀岩|攀岩|Climbing|Escalade|クライミング
 学习|學習|Learning|Apprentissage|学習

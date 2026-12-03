@@ -313,10 +313,20 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[]) {
+  function renderEntries(items: Entry[], calendarCards = false) {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
-    return <div className="entry-list">{items.map(entry => <article className="entry" key={entry.id}>
-      <div><strong>{entry.title}</strong><div className="metadata"><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date} {entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
+    return <div className={calendarCards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
+      const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
+      const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
+      const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
+      return <article className={calendarCards ? "entry schedule-card schedule-" + tone : "entry"} key={entry.id}>
+      <div className="entry-content">
+        {calendarCards && <div className="schedule-card-header">
+          <span className="schedule-badge">{t(tone === "current" ? "今天" : tone === "past" ? "已过去" : "未来")}</span>
+          {shownDate && <time dateTime={shownDate}>{new Intl.DateTimeFormat(language, {dateStyle: "medium", timeZone: "UTC"}).format(new Date(shownDate + "T00:00:00Z"))}</time>}
+        </div>}
+        {calendarCards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
+        <div className="metadata">{!calendarCards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
         {entry.body && <p>{entry.body}</p>}
         <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
@@ -331,7 +341,7 @@ function App() {
         })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
       </div>
-      <Space wrap>
+      <Space wrap className={calendarCards ? "schedule-card-actions" : undefined}>
         {attachmentsEnabled && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -371,7 +381,8 @@ function App() {
         <Button size="small" onClick={() => openEditor(entry.kind, entry)}>{t("编辑")}</Button>
         <Popconfirm title={t("移到回收站？")} onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>{t("删除")}</Button></Popconfirm>
       </Space>
-    </article>)}</div>;
+    </article>;
+    })}</div>;
   }
 
   return <div className="shell">
@@ -428,7 +439,7 @@ function App() {
           </Space>}
           {kind === "goal" && <Select value={period} onChange={setPeriod} options={["全部", "年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
-          {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone))))}
+          {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || period === "全部" || entry.properties.period === period) && (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone))), kind === "event")}
         </Card>}
         {page === "people" && <PeopleSearch request={request} />}
         {page === "profile" && <div className="profile-page dashboard-stack"><ThemePicker save={savePreferences} /><ProfileEditor request={request} images={profileImages}
