@@ -314,7 +314,7 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" = "list") {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "note" = "list") {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
     const calendarCards = layout === "event";
     const goalCards = layout === "goal";
@@ -329,7 +329,7 @@ function App() {
       const progress = Number.isFinite(numericProgress) ? Math.min(100, Math.max(0, numericProgress)) : null;
       const taskStatus = entry.properties.status || "待开始";
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
-      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : "goal-card";
+      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : layout === "note" ? "note-card" : "goal-card";
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -343,6 +343,9 @@ function App() {
         {taskCards && <div className="schedule-card-header">
           <span className="schedule-badge">{t(taskStatus)}</span>
           {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
+        </div>}
+        {layout === "note" && entry.date && <div className="schedule-card-header">
+          <time dateTime={entry.date}>{entry.date}</time>
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
@@ -421,7 +424,11 @@ function App() {
     }
     const sorted = [...groups].sort(([a, left], [b, right]) =>
       Number(a === "uncategorized") - Number(b === "uncategorized") || left.label.localeCompare(right.label, language));
-    return <div className="learning-groups">{sorted.map(([key, group]) =>
+    return <div className="learning-groups">{sorted.map(([key, group]) => kind === "note" ?
+      <details key={key} className="learning-group note-group">
+        <summary><span>{group.label}</span> <Tag>{group.entries.length}</Tag></summary>
+        {renderEntries(group.entries, "note")}
+      </details> :
       <section key={key} className="learning-group">
         <h3>{group.label} <Tag>{group.entries.length}</Tag></h3>
         {renderEntries(group.entries)}
