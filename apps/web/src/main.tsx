@@ -11,6 +11,7 @@ import { addDays, calendarDate, wallTime, wallToInstant, zonedDate } from "./tim
 import "./style.css";
 
 const api = "/api/v1";
+const learningCategoryKinds = new Set(["resource", "note", "card"]);
 const linkedKinds: Record<string, string> = {
   "goal.parent": "goal", "task.goal": "goal", "skill.parent": "skill",
   "note.project": "project", "study.project": "project", "look.makeup": "makeup_look",
@@ -401,6 +402,33 @@ function App() {
     })}</div>;
   }
 
+  function renderLearningGroups(items: Entry[]) {
+    if (!items.length) return renderEntries(items);
+    const groups = new Map<string, {label: string; entries: Entry[]}>();
+    for (const entry of items) {
+      const category = entry.properties.category?.trim();
+      const [key, label] = category ? ["category:" + category, category] : ["uncategorized", t("未分类")];
+      const group = groups.get(key) ?? {label, entries: []};
+      group.entries.push(entry);
+      groups.set(key, group);
+    }
+    const sorted = [...groups].sort(([a, left], [b, right]) =>
+      Number(a === "uncategorized") - Number(b === "uncategorized") || left.label.localeCompare(right.label, language));
+    return <div className="learning-groups">{sorted.map(([key, group]) =>
+      <section key={key} className="learning-group">
+        <h3>{group.label} <Tag>{group.entries.length}</Tag></h3>
+        {renderEntries(group.entries)}
+      </section>)}</div>;
+  }
+
+  const visibleEntries = entries.filter(entry =>
+    entry.kind === kind && (kind !== "goal" || !goalPeriods.length || goalPeriods.includes(entry.properties.period)) &&
+    (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone)));
+  const learningCategories = editing && learningCategoryKinds.has(editing.kind)
+    ? [...new Set(entries.filter(entry => learningCategoryKinds.has(entry.kind))
+        .map(entry => entry.properties.category?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, language))
+    : [];
+
   return <div className="shell">
     {holder}
     <aside className="sidebar">
@@ -457,7 +485,9 @@ function App() {
             placeholder={t("全部周期")} value={goalPeriods} onChange={setGoalPeriods}
             options={["年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
-          {renderEntries(entries.filter(entry => entry.kind === kind && (kind !== "goal" || !goalPeriods.length || goalPeriods.includes(entry.properties.period)) && (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone))), kind === "event" || kind === "goal" ? kind : "list")}
+          {page === "learning" && learningCategoryKinds.has(kind)
+            ? renderLearningGroups(visibleEntries)
+            : renderEntries(visibleEntries, kind === "event" || kind === "goal" ? kind : "list")}
         </Card>}
         {page === "people" && <PeopleSearch request={request} />}
         {page === "profile" && <div className="profile-page dashboard-stack"><ThemePicker save={savePreferences} /><ProfileEditor request={request} images={profileImages}
@@ -538,10 +568,17 @@ function App() {
               }} />
             </Form.Item>;
           }
+          if (field.key === "category" && learningCategoryKinds.has(editing.kind)) {
+            return <Form.Item key={field.key} name={["properties", "category"]} label={t("品类")}
+              normalize={(value: string) => value.trimStart()}>
+              <Input list="learning-category-suggestions" placeholder={t("例如：攀岩、日语学习")} />
+            </Form.Item>;
+          }
           return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />
             : <Input type={field.type || "text"} />}</Form.Item>;
         })}
+        <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
         <Form.Item name="body" label={t(editing?.kind === "review" ? "本周发现" : "内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>
         <Form.Item name={["properties", "visibility"]} label={t("记录可见性")}
           getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}

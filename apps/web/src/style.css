@@ -51,6 +51,10 @@ p{line-height:1.6}
 .goal-card{--schedule-bg:var(--theme-background,#f7f5fc);--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
 .goal-period-filter{width:min(100%,460px)}
 .goal-progress{margin-top:12px;font-size:.875rem;color:var(--schedule-ink)}
+.learning-groups{display:grid;gap:14px}
+.learning-group{min-width:0;border:1px solid var(--theme-border,#e4dfee);border-radius:12px;overflow:hidden}
+.learning-group h3{margin:0;padding:10px 16px;background:var(--theme-soft,#eee7fb);color:var(--theme-strong,#503688);font-size:1rem}
+.learning-group .entry-list{padding:0 16px}
 .schedule-card-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;color:var(--schedule-ink);font-size:.875rem}
 .schedule-badge{border:1px solid var(--schedule-accent);border-radius:999px;padding:2px 9px;font-weight:650}
 .schedule-card h3{font-size:1.1rem;line-height:1.35;margin:12px 0 4px}

@@ -248,6 +248,8 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 心情|心情|Mood|Humeur|気分
 地点|地點|Place|Lieu|場所
 品类|品類|Category|Catégorie|カテゴリ
+例如：攀岩、日语学习|例如：攀岩、日語學習|e.g. climbing or Japanese study|p. ex. escalade ou étude du japonais|例：クライミング、日本語学習
+未分类|未分類|Uncategorized|Sans catégorie|未分類
 颜色|顏色|Color|Couleur|色
 季节|季節|Season|Saison|季節
 价格（元）|價格（元）|Price (CNY)|Prix (CNY)|価格（元）
