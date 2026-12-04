@@ -108,6 +108,11 @@ function gradedSends(entry: Entry, discipline: string) {
   });
 }
 
+export function gradedSendTotal(entry: Entry) {
+  const grades = gradedSends(entry, entry.properties.discipline);
+  return grades.length ? grades.reduce((sum, row) => sum + row.count, 0) : null;
+}
+
 export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
   const days = new Map<string, {count: number; outcomes: Map<string, boolean>}>();
   for (const [index, entry] of entries.entries()) {
@@ -160,8 +165,7 @@ function dailySendCounts(entries: Entry[]) {
     let hasLoggedSent = false;
     const withoutDenominator = new Map<string, number>();
     for (const entry of day.filter(entry => entry.kind === "climb_session")) {
-      const grades = gradedSends(entry, entry.properties.discipline);
-      const sent = routeCount(entry.properties.routesSent) ?? (grades.length ? grades.reduce((sum, row) => sum + row.count, 0) : null);
+      const sent = gradedSendTotal(entry) ?? routeCount(entry.properties.routesSent);
       const tried = routeCount(entry.properties.routesTried);
       if (sent === null) continue;
       hasLoggedSent = true;

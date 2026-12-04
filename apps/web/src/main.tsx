@@ -8,7 +8,7 @@ import { ClimbMedia, supportsClimbMedia } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
 import { GradeCountsField, GradeCountTags } from "./grade-counts";
 import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
-import { weekRange, type Entry } from "./activity";
+import { gradedSendTotal, weekRange, type Entry } from "./activity";
 import { defaultPreferences, PreferencesProvider, RegionalSettings, ThemePicker, usePreferences, type Preferences } from "./preferences";
 import { addDays, calendarDate, wallTime, wallToInstant, zonedDate } from "./timezone";
 import "./style.css";
@@ -337,6 +337,7 @@ function App() {
       const taskStatus = entry.properties.status || "待开始";
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
       const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
+      const gradeTotal = entry.kind === "climb_session" ? gradedSendTotal(entry) : null;
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -362,12 +363,13 @@ function App() {
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
         {entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
         {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
+        {gradeTotal !== null && <div className="metadata">{t("完攀总数")} · {gradeTotal}</div>}
         {goalCards && <div className="goal-progress">
           <span>{t("进度（%）")}</span>
           {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
             <Progress percent={progress} aria-label={t("进度（%）")} />}
         </div>}
-        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && entry.properties[field.key]).map(field => {
+        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && !(gradeTotal !== null && field.key === "routesSent") && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
           const relation = linkedKinds[entry.kind + "." + field.key];
           const displayed = entry.kind === "event" && (field.key === "start" || field.key === "end") && entry.properties.allDay !== "是"
@@ -613,7 +615,19 @@ function App() {
               <Input list="learning-category-suggestions" placeholder={t("例如：攀岩、日语学习")} />
             </Form.Item>;
           }
-          const climbCount = editing.kind === "climb_session" && (field.key === "routesTried" || field.key === "routesSent");
+          if (editing.kind === "climb_session" && field.key === "routesSent") {
+            return <Form.Item key={field.key} noStyle shouldUpdate={(before, after) =>
+              before.properties?.routesByGrade !== after.properties?.routesByGrade ||
+              before.properties?.discipline !== after.properties?.discipline}>
+              {({getFieldValue}) => {
+                const total = gradedSendTotal({...editing, properties: getFieldValue("properties") ?? {}});
+                return total !== null
+                  ? <Form.Item label={t("完攀总数")}><span aria-live="polite">{total}</span></Form.Item>
+                  : <Form.Item name={["properties", "routesSent"]} label={t("完攀线路数")}><Input type="number" min={0} step={1} /></Form.Item>;
+              }}
+            </Form.Item>;
+          }
+          const climbCount = editing.kind === "climb_session" && field.key === "routesTried";
           return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
             extra={climbCount && field.key === "routesTried" ? t("同一条线路多次尝试只计一条") : undefined}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />
@@ -621,7 +635,7 @@ function App() {
         })}
         <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
         {editing?.kind === "climb_session" && <Form.Item name={["properties", "routesByGrade"]} label={t("按等级记录完攀数")}
-          extra={t("如果已填各等级数量，可留空完攀总数。已填总数时，系统不会重复相加。")}>
+          extra={t("填写等级明细后，完攀总数自动加总。")}>
           <GradeCountsField />
         </Form.Item>}
         {editing?.kind === "card" ? <Form.Item noStyle shouldUpdate={(before, after) =>

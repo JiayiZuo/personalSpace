@@ -35,7 +35,7 @@ func (s Server) importRecords(w http.ResponseWriter, r *http.Request, owner stri
 			}
 		}
 		if entry.Kind == "climb_session" && !validClimbCounts(entry.Properties) {
-			fail(w, http.StatusBadRequest, "请检查等级和数量：按等级合计不能超过完攀总数，完攀数不能超过尝试数")
+			fail(w, http.StatusBadRequest, "请检查等级和数量：完攀数不能超过尝试数")
 			return
 		}
 		if entry.Kind == "climb_attempt" || entry.Kind == "climb_route" {

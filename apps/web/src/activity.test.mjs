@@ -9,7 +9,7 @@ function entry(kind, id, date, properties) {
 test("grade counts combine with unfinished routes by grade and provide daily totals without duplication", () => {
   const date = "2026-12-02";
   const logs = [
-    entry("climb_session", "totals", date, {discipline:"抱石", routesByGrade:JSON.stringify([{grade:"V3",count:"4"},{grade:"V4",count:"2"}])}),
+    entry("climb_session", "totals", date, {discipline:"抱石", routesSent:"9", routesByGrade:JSON.stringify([{grade:"V3",count:"4"},{grade:"V4",count:"2"}])}),
     entry("climb_attempt", "sent", date, {discipline:"抱石", grade:"V4", route:"a", result:"完攀"}),
     entry("climb_attempt", "fail3", date, {discipline:"抱石", grade:"V3", route:"b", result:"未完成"}),
     entry("climb_attempt", "fail4", date, {discipline:"抱石", grade:"V4", route:"c", result:"未完成"}),
@@ -20,6 +20,9 @@ test("grade counts combine with unfinished routes by grade and provide daily tot
   const [week] = climbingWeeks(logs,"抱石",1,date,new Date(2026,11,2));
   assert.deepEqual(week.daily,[{date,sent:6,tried:8}]);
   assert.equal(week.bestGrade,"V4");
+  const [emptyWeek, recordedWeek] = climbingWeeks(logs,"抱石",2,date,new Date(2026,11,2));
+  assert.deepEqual(emptyWeek.daily,[]);
+  assert.deepEqual(recordedWeek.daily,[{date,sent:6,tried:8}]);
 });
 
 test("session counts support send-only logs and do not double count detailed attempts", () => {

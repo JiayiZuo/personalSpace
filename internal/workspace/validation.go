@@ -20,12 +20,7 @@ func validClimbCounts(properties map[string]string) bool {
 			return false
 		}
 	}
-	if sent != "" {
-		sentCount, err = strconv.ParseUint(sent, 10, 31)
-		if err != nil {
-			return false
-		}
-	}
+	hasGrades := false
 	if raw := properties["routesByGrade"]; raw != "" {
 		var rows []struct {
 			Grade string `json:"grade"`
@@ -46,13 +41,20 @@ func validClimbCounts(properties map[string]string) bool {
 			if err != nil {
 				return false
 			}
+			hasGrades = true
 			graded += count
 		}
-		if graded > 2147483647 || (sent != "" && sentCount < graded) {
+		if graded > 2147483647 {
 			return false
 		}
-		if sent == "" {
+		if hasGrades {
 			sentCount = graded
+		}
+	}
+	if !hasGrades && sent != "" {
+		sentCount, err = strconv.ParseUint(sent, 10, 31)
+		if err != nil {
+			return false
 		}
 	}
 	return tried == "" || sentCount <= triedCount

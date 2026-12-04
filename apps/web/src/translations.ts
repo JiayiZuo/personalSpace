@@ -16,9 +16,10 @@ const rows = `
 按等级记录完攀数|按等級記錄完攀數|Sends by grade|Réussites par cotation|グレード別の完登数
 添加等级|新增等級|Add grade|Ajouter une cotation|グレードを追加
 每日完攀率|每日完攀率|Daily send rate|Taux de réussite quotidien|日別完登率
-如果已填各等级数量，可留空完攀总数。已填总数时，系统不会重复相加。|填寫各等級數量後可將完攀總數留白。已填總數時不會重複相加。|If grade counts are entered, the total can be left blank. An entered total is counted once.|Si les quantités par cotation sont indiquées, le total peut rester vide. Un total saisi est compté une fois.|グレード別に入力すれば合計は省略できます。入力した合計は重複集計しません。
+填写等级明细后，完攀总数自动加总。|填寫等級明細後，完攀總數會自動加總。|Grade counts are added up automatically.|Les nombres par cotation sont additionnés automatiquement.|グレード別の本数を自動で合計します。
+完攀总数|完攀總數|Total sends|Total des réussites|完登総数
 按同日同等级合并：完攀数加未完成线路数得到分母。未分等级的完攀总数仅参与按日统计。|按同日同等級合併：完攀數加未完成路線數為分母。未分等級的完攀總數僅計入每日統計。|Combine by date and grade. Sends plus unfinished routes form the denominator. Ungraded totals are only used in daily results.|Regroupement par jour et cotation. Réussites et voies inachevées forment le dénominateur. Les totaux sans cotation servent au bilan quotidien.|同日・同グレードで集計し、完登数と未完登数の合計を分母にします。グレードなしの合計は日別集計だけに含めます。
-请检查等级和数量：按等级合计不能超过完攀总数，完攀数不能超过尝试数|請檢查等級和數量：按等級合計不可超過完攀總數，完攀數不可超過嘗試數|Check grades and counts. Grade totals cannot exceed the send total, and sends cannot exceed attempts.|Vérifiez les cotations et quantités. Les réussites par cotation ne peuvent dépasser le total, ni les réussites dépasser les essais.|グレードと本数を確認してください。グレード別の合計は完登総数以下、完登数は試した本数以下にしてください。
+请检查等级和数量：完攀数不能超过尝试数|請檢查等級和數量：完攀數不可超過嘗試數|Check grades and counts. Sends cannot exceed routes attempted.|Vérifiez les cotations et les quantités. Les réussites ne peuvent pas dépasser les voies essayées.|グレードと本数を確認してください。完登数は試した本数以下にしてください。
 同一条线路多次尝试只计一条|同一路線多次嘗試只計一條|Count each route once, even with multiple attempts|Comptez chaque voie une seule fois, même après plusieurs essais|同じルートを複数回試しても1本と数えます
 线路数须为非负整数，完攀线路数不能超过尝试线路数|路線數須為非負整數，完攀路線數不得超過嘗試路線數|Enter non-negative whole numbers. Sends cannot exceed routes attempted.|Saisissez des entiers positifs ou nuls. Les réussites ne peuvent pas dépasser les voies essayées.|0以上の整数を入力してください。完登数は試したルート数以下にしてください。
 训练日志完攀统计|訓練日誌完攀統計|Session send totals|Réussites par séance|練習ログの完登集計
