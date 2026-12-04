@@ -192,6 +192,15 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 上一周|上一週|Previous week|Semaine précédente|前の週
 下一周|下一週|Next week|Semaine suivante|次の週
 本周发现|本週發現|This week’s insights|Enseignements de la semaine|今週の気づき
+本周总结|本週總結|Weekly summary|Résumé de la semaine|今週のまとめ
+本周优点|本週優點|What went well this week|Points forts de la semaine|今週うまくいったこと
+本周不足|本週不足|What to improve from this week|Points à améliorer cette semaine|今週の改善点
+下周规划|下週規劃|Plan for next week|Plan de la semaine prochaine|来週の計画
+本期总结|本期總結|Period summary|Résumé de la période|期間のまとめ
+本期优点|本期優點|What went well|Points forts de la période|うまくいったこと
+本期不足|本期不足|What to improve|Points à améliorer|改善点
+下期规划|下期規劃|Plan for the next period|Plan de la prochaine période|次の期間の計画
+未填写|未填寫|Not filled in|Non renseigné|未入力
 下周行动|下週行動|Next week’s actions|Actions de la semaine prochaine|来週の行動
 本周发现与下周行动|本週發現與下週行動|Insights and next actions|Enseignements et prochaines actions|今週の気づきと来週の行動
 编辑复盘|編輯回顧|Edit review|Modifier le bilan|振り返りを編集

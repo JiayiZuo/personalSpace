@@ -1,5 +1,6 @@
 import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
 import { ConfirmDelete } from "./confirm-delete";
+import { ReviewSections, reviewSections } from "./planning-review";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
@@ -176,6 +177,7 @@ function App() {
 
   function openEditor(type: string, existing?: Entry) {
     const entry = existing ? structuredClone(existing) : {kind: type, title: "", body: "", date: zonedDate(timezone), properties: {}, version: 0};
+    if (type === "review" && !existing) entry.properties.period = "周";
     if (type === "event") {
       const date = existing?.date || eventDate || zonedDate(timezone);
       entry.date = date;
@@ -321,11 +323,12 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "learning" | "climbing" = "list") {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "learning" | "climbing" | "review" = "list") {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
     const calendarCards = layout === "event";
     const goalCards = layout === "goal";
     const taskCards = layout === "task";
+    const reviewCards = layout === "review";
     const cards = layout !== "list";
     const climbingCards = layout === "climbing";
     return <div className={climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
@@ -345,8 +348,8 @@ function App() {
           <span className="schedule-badge">{t(tone === "current" ? "今天" : tone === "past" ? "已过去" : "未来")}</span>
           {shownDate && <time dateTime={shownDate}>{new Intl.DateTimeFormat(language, {dateStyle: "medium", timeZone: "UTC"}).format(new Date(shownDate + "T00:00:00Z"))}</time>}
         </div>}
-        {goalCards && <div className="schedule-card-header">
-          <span className="schedule-badge">{t(entry.properties.period || "目标")}</span>
+        {(goalCards || reviewCards) && <div className="schedule-card-header">
+          <span className="schedule-badge">{t(entry.properties.period || (reviewCards ? "复盘" : "目标"))}</span>
           {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
         </div>}
         {taskCards && <div className="schedule-card-header">
@@ -362,7 +365,7 @@ function App() {
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
-        {entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
+        {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
         {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
         {gradeTotal !== null && <div className="metadata">{t("完攀总数")} · {gradeTotal}</div>}
         {goalCards && <div className="goal-progress">
@@ -370,7 +373,7 @@ function App() {
           {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
             <Progress percent={progress} aria-label={t("进度（%）")} />}
         </div>}
-        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && !(gradeTotal !== null && field.key === "routesSent") && entry.properties[field.key]).map(field => {
+        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && !(reviewCards && field.key === "period") && !(gradeTotal !== null && field.key === "routesSent") && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
           const relation = linkedKinds[entry.kind + "." + field.key];
           const displayed = entry.kind === "event" && (field.key === "start" || field.key === "end") && entry.properties.allDay !== "是"
@@ -525,7 +528,7 @@ function App() {
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
           {page === "learning" && kind === "card" ? renderReviewCardTypes(visibleEntries)
             : page === "learning" && learningCategoryKinds.has(kind) ? renderLearningGroups(visibleEntries)
-            : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" ? kind : "list")}
+            : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" || kind === "review" ? kind : "list")}
         </Card>}
         {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {page === "people" && <PeopleSearch request={request} />}
@@ -576,7 +579,7 @@ function App() {
     <Modal title={detail?.title} open={!!detail} onCancel={() => setDetailId(undefined)} footer={null}>
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
-        {detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
+        {detail.kind === "review" ? <ReviewSections entry={detail} /> : detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
         {detail.kind === "climb_session" && <GradeCountTags value={detail.properties.routesByGrade} />}
         {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
         <Space wrap className="actions">
@@ -665,7 +668,13 @@ function App() {
               </Form.Item>
             </>;
           }}
-        </Form.Item> : <Form.Item name="body" label={t(editing?.kind === "review" ? "本周发现" : "内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>}
+        </Form.Item> : editing?.kind === "review" ? <Form.Item noStyle shouldUpdate={(before, after) =>
+          before.properties?.period !== after.properties?.period}>
+          {({getFieldValue}) => reviewSections(getFieldValue(["properties", "period"])).map(({key, label}) =>
+            <Form.Item key={key} name={key === "body" ? "body" : ["properties", key]} label={t(label)}>
+              <Input.TextArea rows={3} maxLength={key === "body" ? 15000 : 2000} />
+            </Form.Item>)}
+        </Form.Item> : <Form.Item name="body" label={t("内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>}
         <Form.Item name={["properties", "visibility"]} label={t("记录可见性")}
           getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}
           extra={t("公开后，开启公开主页时，任何访客都能看到这条记录的标题、日期和正文。关联记录、附件和其他字段保持私密。")}>

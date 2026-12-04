@@ -2,6 +2,7 @@ import { Button, Card, Empty, Select, Space, Table } from "antd";
 import { useState } from "react";
 import { weekRange, weekSummary, type Entry } from "./activity";
 import { usePreferences } from "./preferences";
+import { ReviewSections } from "./planning-review";
 import { calendarDate, zonedDate } from "./timezone";
 
 const periods = ["日", "周", "月", "季度", "年"] as const;
@@ -43,9 +44,11 @@ export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onRevi
           <span>{item.value}</span>
         </div>)}
       </Card>
-      <Card title={t("本周发现与下周行动")} extra={<Button onClick={() => onReview(from, notes[0])}>{t(notes.length ? "编辑复盘" : "写复盘")}</Button>}>
-        {notes.length ? notes.map(note => <article key={note.id}><strong>{note.title}</strong><p className="record-body">{note.body}</p>
-          {note.properties.next && <p>{t("下周行动")} · {note.properties.next}</p>}</article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("这一周还没有手写复盘")} />}
+      <Card title={t("周复盘")} extra={!notes.length && <Button onClick={() => onReview(from)}>{t("写复盘")}</Button>}>
+        {notes.length ? notes.map(note => <article key={note.id} className="entry schedule-card goal-card">
+          <div className="schedule-card-header"><strong>{note.title}</strong><Button size="small" onClick={() => onReview(from, note)}>{t("编辑复盘")}</Button></div>
+          <ReviewSections entry={note} />
+        </article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("这一周还没有手写复盘")} />}
       </Card>
     </div>;
   }
