@@ -436,12 +436,12 @@ function App() {
     }
     const sorted = [...groups].sort(([a, left], [b, right]) =>
       Number(a === "uncategorized") - Number(b === "uncategorized") || left.label.localeCompare(right.label, language));
-    return <div className="learning-groups">{sorted.map(([key, group]) => kind === "note" ?
-      <details key={key} open className="learning-group note-group">
+    return <div className="learning-groups">{sorted.map(([key, group]) => kind === "note" || kind === "card" ?
+      <details key={key} open className={kind === "note" ? "learning-group note-group" : "learning-group review-group"}>
         <summary><span>{group.label}</span> <Tag>{group.entries.length}</Tag></summary>
-        {renderEntries(group.entries, "learning")}
+        {renderEntries(group.entries, kind === "note" ? "learning" : "list")}
       </details> :
-      <section key={key} className="learning-group">
+      <section key={key} className="learning-group resource-group">
         <h3>{group.label} <Tag>{group.entries.length}</Tag></h3>
         {renderEntries(group.entries, kind === "resource" ? "learning" : "list")}
       </section>)}</div>;
