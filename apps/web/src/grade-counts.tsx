@@ -1,4 +1,5 @@
 import { Button, Input, Tag } from "antd";
+import { ConfirmDelete } from "./confirm-delete";
 import { readGradeCounts } from "./activity";
 import { usePreferences } from "./preferences";
 
@@ -11,7 +12,9 @@ export function GradeCountsField({value, onChange}: {value?: string; onChange?: 
         onChange={event => onChange?.(JSON.stringify(rows.map((item, i) => i === index ? {...item, grade: event.target.value} : item)))} />
       <Input value={row.count} type="number" min={0} step={1} placeholder={t("完攀线路数")} aria-label={t("完攀线路数") + " " + (index + 1)}
         onChange={event => onChange?.(JSON.stringify(rows.map((item, i) => i === index ? {...item, count: event.target.value} : item)))} />
-      <Button onClick={() => onChange?.(JSON.stringify(rows.filter((_, i) => i !== index)))}>{t("移除")}</Button>
+      <ConfirmDelete title="移除这一行？" description={row.grade} onConfirm={() => onChange?.(JSON.stringify(rows.filter((_, i) => i !== index)))}>
+        <Button danger>{t("移除")}</Button>
+      </ConfirmDelete>
     </div>)}
     <Button size="small" disabled={rows.length >= 100}
       onClick={() => onChange?.(JSON.stringify([...rows, {grade: "", count: ""}]))}>{t("添加等级")}</Button>

@@ -1,4 +1,5 @@
-import { Alert, Button, Modal, Popconfirm, Space } from "antd";
+import { Alert, Button, Modal, Space } from "antd";
+import { ConfirmDelete } from "./confirm-delete";
 import { useRef, useState, type PointerEvent } from "react";
 import { usePreferences } from "./preferences";
 
@@ -200,7 +201,7 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
       return <div className="climb-file" key={file.id}>
         {file.mediaType.startsWith("image/") && <a href={url + "?preview=1"} target="_blank" rel="noreferrer"><img src={url + "?preview=1"} loading="lazy" alt={file.filename} /></a>}
         <a href={url} download>{file.filename}</a>
-        <Popconfirm title={t("移除这个附件？")} onConfirm={() => remove(file)}><Button size="small" danger disabled={busy}>{t("移除")}</Button></Popconfirm>
+        <ConfirmDelete title="移除这个附件？" description={file.filename} onConfirm={() => remove(file)}><Button size="small" danger disabled={busy}>{t("移除")}</Button></ConfirmDelete>
       </div>;
     })}</div>}
     <RouteSketch open={drawing} close={() => {if (!busy) setDrawing(false);}} save={save} busy={busy} uploadError={error} />

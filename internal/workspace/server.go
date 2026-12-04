@@ -53,6 +53,7 @@ func (s Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/climbing/attachments/{id}", s.withOwner(s.deleteClimbAttachment))
 	mux.HandleFunc("DELETE /api/v1/records/{id}", s.withOwner(s.remove))
 	mux.HandleFunc("POST /api/v1/records/{id}/restore", s.withOwner(s.restore))
+	mux.HandleFunc("DELETE /api/v1/records/{id}/trash", s.withOwner(s.purge))
 	mux.HandleFunc("POST /api/v1/tasks/{id}/schedule", s.withOwner(s.scheduleTask))
 	mux.HandleFunc("GET /api/v1/export", s.withOwner(s.export))
 	mux.HandleFunc("GET /api/v1/profile", s.withOwner(s.getProfile))

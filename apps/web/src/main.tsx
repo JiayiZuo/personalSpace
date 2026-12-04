@@ -1,4 +1,5 @@
-import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Popconfirm, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
+import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
+import { ConfirmDelete } from "./confirm-delete";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
@@ -422,7 +423,7 @@ function App() {
         {entry.id && isVocabulary(entry) && <Button size="small" href={vocabularyExportURL(entry.id)} download>{t("导出 Word")}</Button>}
         <Button size="small" onClick={() => setDetailId(entry.id)}>{t("查看关联")}</Button>
         <Button size="small" onClick={() => openEditor(entry.kind, entry)}>{t("编辑")}</Button>
-        <Popconfirm title={t("移到回收站？")} onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>{t("删除")}</Button></Popconfirm>
+        <ConfirmDelete title="移到回收站？" description={entry.title} onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>{t("删除")}</Button></ConfirmDelete>
       </Space>
     </article>;
     })}</div>;
@@ -551,12 +552,24 @@ function App() {
             <div className="actions"><Button onClick={() => void action(async () => {
               const result = await request<{path: string}>("/calendar/subscription", "POST", {includeTitles});
               setFeed(location.origin + result.path);
-            })}>{t("生成或更新链接")}</Button><Button danger onClick={() => void action(async () => {
+            })}>{t("生成或更新链接")}</Button><ConfirmDelete title="撤销日历订阅？" onConfirm={() => action(async () => {
               await request("/calendar/subscription", "DELETE"); setFeed(""); notice.success(t("订阅已撤销"));
-            })}>{t("撤销订阅")}</Button></div>
+            })}><Button danger>{t("撤销订阅")}</Button></ConfirmDelete></div>
             {feed && <Input aria-label={t("日历订阅链接")} readOnly value={feed} onFocus={event => event.target.select()} />}
           </Card>
-          <Card title={t("回收站")}>{trash.length ? trash.map(entry => <div className="entry" key={entry.id}><span>{entry.title}</span><Button onClick={() => void action(async () => { await request("/records/" + entry.id + "/restore", "POST"); await refresh(); })}>{t("恢复")}</Button></div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("回收站为空")} />}</Card>
+          <Card title={t("回收站")}>{trash.length ? trash.map(entry => <div className="entry" key={entry.id}>
+            <span>{entry.title}</span>
+            <Space wrap>
+              <Button onClick={() => void action(async () => { await request("/records/" + entry.id + "/restore", "POST"); await refresh(); })}>{t("恢复")}</Button>
+              <ConfirmDelete title="永久删除这条记录？" description={t("删除后无法恢复。") + " " + entry.title}
+                onConfirm={() => action(async () => {
+                  await request("/records/" + entry.id + "/trash", "DELETE");
+                  await refresh();
+                })}>
+                <Button danger>{t("永久删除")}</Button>
+              </ConfirmDelete>
+            </Space>
+          </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("回收站为空")} />}</Card>
         </div>}
       </>}
     </main>

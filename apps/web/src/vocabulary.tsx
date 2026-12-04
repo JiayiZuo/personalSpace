@@ -1,4 +1,5 @@
 import { Button, Input } from "antd";
+import { ConfirmDelete } from "./confirm-delete";
 import { usePreferences } from "./preferences";
 
 const columns = ["日语", "罗马音", "意思"] as const;
@@ -30,9 +31,9 @@ export function VocabularyTable({value = "", onChange}: {value?: string; onChang
             updated[cell] = event.target.value.replace(/[\t\r\n]+/g, " ");
             update(rows.map((current, i) => i === index ? updated : current));
           }} /> : row[cell]}
-          {onChange && cell === 2 && rows.length > 1 && <Button size="small" className="vocabulary-remove" onClick={() => update(rows.filter((_, i) => i !== index))}>
-            {t("移除这一行")}
-          </Button>}
+          {onChange && cell === 2 && rows.length > 1 && <ConfirmDelete title="移除这一行？" description={row[0]} onConfirm={() => update(rows.filter((_, i) => i !== index))}>
+            <Button size="small" danger className="vocabulary-remove">{t("移除这一行")}</Button>
+          </ConfirmDelete>}
         </td>)}
       </tr>)}</tbody>
     </table>

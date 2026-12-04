@@ -2,6 +2,7 @@ import { Alert, Button, Card, Checkbox, Empty, Form, Input, Space, Spin, Tag } f
 import { useEffect, useState } from "react";
 import { catalog } from "./catalog";
 import { usePreferences } from "./preferences";
+import { ConfirmDelete } from "./confirm-delete";
 
 export type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Profile = {handle: string; displayName: string; bio: string; location: string; discoverable: boolean};
@@ -80,7 +81,9 @@ export function ProfileEditor({request, images, onImageChange}: {
               if (file) void changeImage(slot, file);
             }} />
           </label>
-          {images[slot] && <Button size="small" disabled={!!busyImage} onClick={() => void changeImage(slot)}>{t("移除")} {t(label)}</Button>}
+          {images[slot] && <ConfirmDelete title="移除这张图片？" description={t(label)} onConfirm={() => changeImage(slot)}>
+            <Button size="small" danger disabled={!!busyImage}>{t("移除")} {t(label)}</Button>
+          </ConfirmDelete>}
         </Space>;
       })}
     </div>

@@ -76,6 +76,15 @@ const rows = `
 新建|新增|New|Créer|新規作成
 保存|儲存|Save|Enregistrer|保存
 取消|取消|Cancel|Annuler|キャンセル
+确认|確認|Confirm|Confirmer|確認
+永久删除|永久刪除|Delete permanently|Supprimer définitivement|完全に削除
+永久删除这条记录？|永久刪除這筆記錄？|Permanently delete this record?|Supprimer définitivement cet élément ?|この記録を完全に削除しますか？
+删除后无法恢复。|刪除後無法復原。|This action cannot be undone.|Cette action est irréversible.|削除すると復元できません。
+回收站中没有这条记录|資源回收筒中沒有這筆記錄|Record not found in trash|Élément introuvable dans la corbeille|ごみ箱にこの記録がありません
+永久删除失败|永久刪除失敗|Permanent deletion failed|Échec de la suppression définitive|完全な削除に失敗しました
+撤销日历订阅？|撤銷行事曆訂閱？|Revoke calendar subscription?|Révoquer l’abonnement au calendrier ?|カレンダーの購読を無効にしますか？
+移除这张图片？|移除這張圖片？|Remove this image?|Supprimer cette image ?|この画像を削除しますか？
+移除这一行？|移除這一列？|Remove this row?|Supprimer cette ligne ?|この行を削除しますか？
 重试|重試|Retry|Réessayer|再試行
 日期|日期|Date|Date|日付
 标题|標題|Title|Titre|タイトル
