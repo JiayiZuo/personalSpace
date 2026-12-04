@@ -97,9 +97,23 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
     let load = 0;
     let bestGrade: string | null = null;
     let bestRank = -Infinity;
+    let totalSent = 0;
+    let ratedSent = 0;
+    let ratedTried = 0;
+    let countedSessions = 0;
     for (const entry of records) {
       if (entry.kind === "climb_session") {
         sessions++;
+        const sent = measuredNumber(entry.properties.routesSent, 0, 2147483647);
+        const tried = measuredNumber(entry.properties.routesTried, 0, 2147483647);
+        if (sent !== null && Number.isInteger(sent)) {
+          totalSent += sent;
+          countedSessions++;
+          if (tried !== null && Number.isInteger(tried) && tried > 0 && sent <= tried) {
+            ratedSent += sent;
+            ratedTried += tried;
+          }
+        }
         const duration = measuredNumber(entry.properties.minutes, 0);
         if (duration === null || duration === 0) continue;
         durationCount++;
@@ -117,6 +131,6 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
         }
       }
     }
-    return {from, to, partial: index === weeks - 1, sessions, durationCount, minutes, loadCount, load, bestGrade, bestRank};
+    return {from, to, partial: index === weeks - 1, sessions, durationCount, minutes, loadCount, load, bestGrade, bestRank, totalSent, ratedSent, ratedTried, countedSessions};
   });
 }

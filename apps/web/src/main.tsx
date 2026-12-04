@@ -326,7 +326,7 @@ function App() {
     const taskCards = layout === "task";
     const cards = layout !== "list";
     const climbingCards = layout === "climbing";
-    return <div className={climbingCards ? "schedule-grid climbing-records" : cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
+    return <div className={climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
       const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
       const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
@@ -610,9 +610,11 @@ function App() {
               <Input list="learning-category-suggestions" placeholder={t("例如：攀岩、日语学习")} />
             </Form.Item>;
           }
-          return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}>{field.options
+          const climbCount = editing.kind === "climb_session" && (field.key === "routesTried" || field.key === "routesSent");
+          return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
+            extra={climbCount && field.key === "routesTried" ? t("同一条线路多次尝试只计一条") : undefined}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />
-            : <Input type={field.type || "text"} />}</Form.Item>;
+            : <Input type={field.type || "text"} min={climbCount ? 0 : undefined} step={climbCount ? 1 : undefined} />}</Form.Item>;
         })}
         <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
         {editing?.kind === "card" ? <Form.Item noStyle shouldUpdate={(before, after) =>

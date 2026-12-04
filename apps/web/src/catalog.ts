@@ -12,7 +12,7 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
   habit: { label: "习惯", fields: [field("frequency", "频率", ["每日", "每周"]), number("target", "目标次数"), number("done", "完成次数")] },
   review: { label: "复盘", fields: [field("period", "周期", ["年度", "季度", "月度", "周", "日"]), field("next", "下一步")] },
   climb_plan: { label: "训练计划", fields: [field("focus", "专项", ["攀爬", "指力", "拉力", "核心", "灵活性", "恢复"]), number("minutes", "计划分钟数")] },
-  climb_session: { label: "训练日志", fields: [field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), number("minutes", "实际分钟数"), number("rpe", "主观强度（RPE）"), field("condition", "身体反馈"), field("goal", "目标"), field("event", "来源日程"), field("task", "来源任务")] },
+  climb_session: { label: "训练日志", fields: [field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), number("minutes", "实际分钟数"), number("rpe", "主观强度（RPE）"), number("routesTried", "尝试线路数"), number("routesSent", "完攀线路数"), field("condition", "身体反馈"), field("goal", "目标"), field("event", "来源日程"), field("task", "来源任务")] },
   climb_route: { label: "线路", fields: [field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), field("grade", "等级（V4 / 5.11a）")] },
   climb_attempt: { label: "线路尝试", fields: [field("route", "线路"), field("session", "训练日志"), field("discipline", "项目", ["抱石", "难度"]), field("grade", "等级（V4 / 5.11a）"), number("tries", "尝试次数"), field("result", "结果", ["首攀", "完攀", "未完成"])] },
   skill: { label: "技能", fields: [field("status", "阶段", ["未开始", "学习中", "练习中", "已掌握", "待复习"]), field("parent", "前置技能"), field("evidence", "掌握标准")] },

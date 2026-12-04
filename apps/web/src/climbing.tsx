@@ -17,6 +17,12 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
   const {grades, projects} = climbingSummary(entries, discipline, weeks[0].from, today);
   const totalSessions = weeks.reduce((sum, week) => sum + week.sessions, 0);
   const totalLoaded = weeks.reduce((sum, week) => sum + week.loadCount, 0);
+  const counts = weeks.reduce((sum, week) => ({
+    sent: sum.sent + week.totalSent,
+    covered: sum.covered + week.countedSessions,
+    ratedSent: sum.ratedSent + week.ratedSent,
+    tried: sum.tried + week.ratedTried,
+  }), {sent: 0, covered: 0, ratedSent: 0, tried: 0});
   const maximum = Math.max(1, ...weeks.map(week => week[metric]));
   const observedRanks = [...new Map(weeks.flatMap(week => week.bestGrade ? [[week.bestRank, week.bestGrade] as const] : [])).entries()]
     .sort(([left], [right]) => right - left);
@@ -79,6 +85,23 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
         <strong>{ratio.format(grade.sent / grade.logged)} <small>({grade.sent}/{grade.logged})</small></strong>
       </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无线路尝试")} />}
       <p className="chart-note">{t("完攀线路数 ÷ 有结果的记录线路数。样本越少，比例波动越大。")}</p>
+    </Card>
+    <Card title={t("训练日志完攀统计")} className="climbing-chart-card">
+      {counts.covered ? <>
+        <div className="metadata">
+          <span>{t("完攀线路数")} <strong>{number.format(counts.sent)}</strong></span>
+          <span>{t("记录覆盖")} {counts.covered}/{totalSessions}</span>
+          {counts.tried > 0 && <span>{t("完攀率")} <strong>{ratio.format(counts.ratedSent / counts.tried)}</strong> ({counts.ratedSent}/{counts.tried})</span>}
+        </div>
+        {counts.tried > 0 ? <ul className="trend-bars" aria-label={t("完攀率")}>
+          {weeks.map(week => <li key={week.from} className="trend-bar-row">
+            <span>{dateLabel(week.from)}</span>
+            <span className="trend-bar-track" aria-hidden="true"><span style={{width: (week.ratedTried ? week.ratedSent / week.ratedTried * 100 : 0) + "%"}} /></span>
+            <strong>{week.ratedTried ? <>{ratio.format(week.ratedSent / week.ratedTried)} <small>({week.ratedSent}/{week.ratedTried})</small></> : "—"}</strong>
+          </li>)}
+        </ul> : <p className="chart-note">{t("补填尝试线路数即可计算完攀率")}</p>}
+      </> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无训练日志完攀数量")} />}
+      <p className="chart-note">{t("只用训练日志的数量计算；两项都填且尝试数大于零的训练才计入完攀率。")}</p>
     </Card>
     <Card title={t("待攻克线路")}>
       {projects.length ? projects.map(line => <div className="entry" key={line.key}>

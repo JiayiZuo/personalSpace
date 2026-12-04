@@ -11,6 +11,15 @@ const rows = `
 统计周期|統計週期|Time range|Période|集計期間
 训练指标|訓練指標|Training metric|Indicateur d’entraînement|トレーニング指標
 训练次数|訓練次數|Sessions|Séances|練習回数
+尝试线路数|嘗試路線數|Routes attempted|Voies essayées|試したルート数
+完攀线路数|完攀路線數|Routes sent|Voies réussies|完登ルート数
+同一条线路多次尝试只计一条|同一路線多次嘗試只計一條|Count each route once, even with multiple attempts|Comptez chaque voie une seule fois, même après plusieurs essais|同じルートを複数回試しても1本と数えます
+线路数须为非负整数，完攀线路数不能超过尝试线路数|路線數須為非負整數，完攀路線數不得超過嘗試路線數|Enter non-negative whole numbers. Sends cannot exceed routes attempted.|Saisissez des entiers positifs ou nuls. Les réussites ne peuvent pas dépasser les voies essayées.|0以上の整数を入力してください。完登数は試したルート数以下にしてください。
+训练日志完攀统计|訓練日誌完攀統計|Session send totals|Réussites par séance|練習ログの完登集計
+记录覆盖|記錄涵蓋|Sessions logged|Séances renseignées|記録済み練習
+补填尝试线路数即可计算完攀率|補填嘗試路線數即可計算完攀率|Add routes attempted to calculate a send rate|Renseignez les voies essayées pour calculer le taux de réussite|試したルート数を入力すると完登率を計算できます
+暂无训练日志完攀数量|暫無訓練日誌完攀數量|No session send counts yet|Aucun nombre de réussites renseigné|完登数の記録がありません
+只用训练日志的数量计算；两项都填且尝试数大于零的训练才计入完攀率。|僅依訓練日誌數量計算。兩項皆填且嘗試數大於零的訓練才計入完攀率。|Only session counts are used. Send rate includes sessions with both counts and at least one route attempted.|Seuls les totaux des séances sont pris en compte. Le taux utilise les séances avec les deux nombres et au moins une voie essayée.|練習ログの件数のみ使用します。両方の数値があり、試したルートが1本以上の練習を完登率に含めます。
 训练时长|訓練時長|Duration|Durée|練習時間
 主观训练负荷|主觀訓練負荷|Session-RPE load|Charge sRPE|主観的トレーニング負荷
 本周尚未结束|本週尚未結束|Current week in progress|Semaine en cours|今週は集計中

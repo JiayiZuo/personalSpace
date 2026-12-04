@@ -5,8 +5,28 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 )
+
+func validClimbCounts(properties map[string]string) bool {
+	tried, sent := strings.TrimSpace(properties["routesTried"]), strings.TrimSpace(properties["routesSent"])
+	var triedCount, sentCount uint64
+	var err error
+	if tried != "" {
+		triedCount, err = strconv.ParseUint(tried, 10, 31)
+		if err != nil {
+			return false
+		}
+	}
+	if sent != "" {
+		sentCount, err = strconv.ParseUint(sent, 10, 31)
+		if err != nil {
+			return false
+		}
+	}
+	return tried == "" || sentCount <= triedCount
+}
 
 var (
 	boulderGrade = regexp.MustCompile(`^V(B|[0-9]{1,2})$`)

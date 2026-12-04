@@ -59,6 +59,10 @@ func readRecord(w http.ResponseWriter, r *http.Request) (record, bool) {
 			return entry, false
 		}
 	}
+	if entry.Kind == "climb_session" && !validClimbCounts(entry.Properties) {
+		fail(w, http.StatusBadRequest, "线路数须为非负整数，完攀线路数不能超过尝试线路数")
+		return entry, false
+	}
 	if entry.Kind == "climb_attempt" || entry.Kind == "climb_route" {
 		grade, ok := normalizeGrade(entry.Properties["discipline"], entry.Properties["grade"])
 		if !ok {

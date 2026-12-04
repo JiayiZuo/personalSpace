@@ -6,6 +6,18 @@ function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
 
+test("session counts support send-only logs and do not double count detailed attempts", () => {
+  const date = "2026-12-02";
+  const logs = [
+    entry("climb_session", "totals", date, {discipline:"抱石", routesSent:"4", routesTried:"5"}),
+    entry("climb_session", "send-only", date, {discipline:"抱石", routesSent:"3"}),
+    entry("climb_session", "no-sends", date, {discipline:"抱石", routesSent:"0", routesTried:"3"}),
+    entry("climb_attempt", "detailed", date, {discipline:"抱石", result:"完攀", grade:"V4"}),
+  ];
+  const [week] = climbingWeeks(logs, "抱石", 1, date, new Date(2026, 11, 2));
+  assert.deepEqual([week.totalSent, week.ratedSent, week.ratedTried, week.countedSessions], [7, 4, 8, 3]);
+});
+
 test("weekly load ignores missing or out-of-scale RPE and keeps true zero", () => {
   const records = [
     entry("climb_session", "complete", "2026-12-01", {discipline: "抱石", minutes: "60", rpe: "7"}),
