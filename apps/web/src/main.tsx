@@ -483,14 +483,10 @@ function App() {
         {page === "today" && <div className="stats">{stats.map(stat => <Card key={stat.label} className="stat"><span>{stat.label}</span><div>{stat.value}<small>{stat.note}</small></div></Card>)}</div>}
         {page === "today" && overdueTasks.length > 0 && <Card className="attention" title={t("逾期任务")}>{renderEntries(overdueTasks)}</Card>}
         {page === "today" && <div className="today-grid">
-          <div className="dashboard-stack">
-            <Card className="today-agenda" title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents)}</Card>
-            <Card title={`${t("今日任务")} (${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length})`} extra={<Button onClick={() => openEditor("task")}>{t("添加任务")}</Button>}>{renderEntries(todayTasks)}</Card>
-          </div>
-          <div className="dashboard-stack">
-            <Card title={t("到期复习")}>{renderEntries(dueCards)}</Card>
-            <Card title={t("快速记录")}><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{t(catalog[type].label)}</Button>)}</div></Card>
-          </div>
+          <Card className="today-agenda" title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents)}</Card>
+          <Card className="today-tasks" title={`${t("今日任务")} (${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length})`} extra={<Button onClick={() => openEditor("task")}>{t("添加任务")}</Button>}>{renderEntries(todayTasks)}</Card>
+          <Card title={t("到期复习")}>{renderEntries(dueCards)}</Card>
+          <Card title={t("快速记录")}><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{t(catalog[type].label)}</Button>)}</div></Card>
         </div>}
         {page === "reports" && <Reports entries={entries} onReview={openReview} onOpen={entry => setDetailId(entry.id)} />}
         {group.kinds.length > 0 && <Card>
