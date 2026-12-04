@@ -8,6 +8,23 @@ const rows = `
 规划与日程|規劃與行程|Planning and calendar|Planification et agenda|計画と予定
 攀岩|攀岩|Climbing|Escalade|クライミング
 攀岩趋势|攀岩趨勢|Climbing trends|Tendances d’escalade|クライミングの推移
+统计周期|統計週期|Time range|Période|集計期間
+训练指标|訓練指標|Training metric|Indicateur d’entraînement|トレーニング指標
+训练次数|訓練次數|Sessions|Séances|練習回数
+训练时长|訓練時長|Duration|Durée|練習時間
+主观训练负荷|主觀訓練負荷|Session-RPE load|Charge sRPE|主観的トレーニング負荷
+本周尚未结束|本週尚未結束|Current week in progress|Semaine en cours|今週は集計中
+每周训练趋势|每週訓練趨勢|Weekly training trends|Tendances hebdomadaires|週間トレーニングの推移
+本周期暂无训练日志|本週期暫無訓練日誌|No sessions in this period|Aucune séance sur cette période|期間内の練習記録はありません
+缺数据|缺少資料|Missing data|Données manquantes|データなし
+有效负荷记录|有效負荷記錄|Sessions with usable load data|Séances avec charge calculable|負荷を計算できる練習
+每周最高完攀等级|每週最高完攀等級|Highest grade sent each week|Meilleure cotation réussie chaque semaine|週ごとの最高完登グレード
+暂无完攀记录|暫無完攀記錄|No sends recorded|Aucune réussite consignée|完登記録はありません
+仅标出有完攀记录的周；等级按顺序排列，间隔不代表等量提升。|僅標出有完攀記錄的週。等級依序排列，間距不代表等量提升。|Only weeks with recorded sends are marked. Grade order is shown; spacing does not measure equal gains.|Seules les semaines avec des réussites sont marquées. L’espacement ne mesure pas des gains égaux.|完登記録のある週のみ表示します。グレード間の間隔は向上幅を表しません。
+完攀线路数 ÷ 有结果的记录线路数。样本越少，比例波动越大。|完攀路線數 ÷ 有結果的記錄路線數。樣本越少，比例波動越大。|Sent routes ÷ logged routes with a result. Small samples produce more variable rates.|Voies réussies ÷ voies consignées avec un résultat. Les petits échantillons donnent des taux plus variables.|完登ルート数 ÷ 結果を記録したルート数。件数が少ないほど割合は変動しやすくなります。
+计算方法与参考研究|計算方法與參考研究|Methods and references|Méthodes et références|集計方法と参考文献
+单次主观训练负荷 = 全程分钟数 × 整体主观强度（0–10），按周求和。缺少任一项的训练不计入负荷；斜纹表示该周只覆盖部分训练。该指标用于观察个人趋势。|單次主觀訓練負荷 = 全程分鐘數 × 整體主觀強度（0–10），按週加總。缺任一項不計入負荷，斜紋表示僅涵蓋部分訓練。此指標用於觀察個人趨勢。|Session load = duration in minutes × overall exertion (0–10), summed by week. Sessions with missing inputs are excluded. Stripes indicate partial coverage. Use this metric to track personal trends.|Charge de séance = durée en minutes × effort global (0–10), puis somme par semaine. Les séances incomplètes sont exclues. Les hachures signalent une couverture partielle. Cet indicateur décrit les tendances personnelles.|セッション負荷は全体の時間（分）×主観的運動強度（0～10）の週合計です。入力が不足する練習は除外し、斜線は一部の練習のみ集計した週を示します。個人の推移を確認する指標です。
+完攀与首攀都计为成功。同一品级内已关联的同一条线路只计一次，未关联线路的尝试分别计数。抱石和难度分开统计。|完攀與首攀都計為成功。同一等級下已關聯的同一路線只計一次，未關聯的嘗試分別計數。抱石與難度分開統計。|Sends and first-try sends both count as success. Each linked route counts once per grade; unlinked entries count separately. Bouldering and route climbing are analyzed separately.|Les réussites, y compris au premier essai, sont comptées. Une voie liée ne compte qu’une fois par cotation. Les entrées non liées sont comptées séparément. Bloc et voie sont séparés.|完登と一撃を成功として扱います。関連付けた同じルートはグレードごとに一度だけ、未関連の記録は個別に数えます。ボルダリングとルートは別集計です。
 学习|學習|Learning|Apprentissage|学習
 灵感日记|靈感日記|Ideas and journal|Idées et journal|アイデアと日記
 穿搭与美妆|穿搭與美妝|Style and beauty|Style et beauté|コーデと美容

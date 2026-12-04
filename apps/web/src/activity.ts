@@ -44,6 +44,8 @@ export function climbingSummary(entries: Entry[], discipline: string, from: stri
   for (const [index, entry] of entries.entries()) {
     const {route, grade, result, tries} = entry.properties;
     if (entry.kind !== "climb_attempt" || entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
+    if (gradeRank(grade, discipline) === null) continue;
+    if (result !== "完攀" && result !== "首攀" && result !== "未完成") continue;
     const key = route ? route + "/" + grade : entry.id || String(index);
     const line = lines.get(key) ?? {key, title: routes.get(route)?.title ?? entry.title, grade, tries: 0, sent: false, route: routes.get(route)};
     line.tries += Number(tries) > 0 ? Number(tries) : 1;
@@ -58,7 +60,63 @@ export function climbingSummary(entries: Entry[], discipline: string, from: stri
     byGrade.set(line.grade, grade);
   }
   return {
-    grades: [...byGrade.values()].sort((a, b) => a.grade.localeCompare(b.grade, undefined, {numeric: true})),
+    grades: [...byGrade.values()].sort((a, b) => gradeRank(a.grade, discipline)! - gradeRank(b.grade, discipline)!),
     projects: [...lines.values()].filter(line => !line.sent).sort((a, b) => b.tries - a.tries).slice(0, 5),
   };
+}
+
+export function gradeRank(grade: string | undefined, discipline: string): number | null {
+  if (!grade) return null;
+  if (discipline === "抱石") {
+    if (grade.toUpperCase() === "VB") return -1;
+    const v = /^V(\d{1,2})$/i.exec(grade);
+    return v ? Number(v[1]) : null;
+  }
+  const yds = /^5\.(\d{1,2})([a-d]?)$/i.exec(grade);
+  if (!yds) return null;
+  const suffix = yds[2].toLowerCase();
+  return Number(yds[1]) * 5 + (suffix ? "abcd".indexOf(suffix) + 1 : 0);
+}
+
+function measuredNumber(value: string | undefined, min: number, max = Infinity) {
+  if (!value?.trim()) return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= min && number <= max ? number : null;
+}
+
+export function climbingWeeks(entries: Entry[], discipline: string, weeks: number, today: string, anchor: Date) {
+  const relevant = entries.filter(entry => entry.properties.discipline === discipline && entry.date <= today);
+  return Array.from({length: weeks}, (_, index) => {
+    const [from, end] = weekRange(index - weeks + 1, anchor);
+    const to = end < today ? end : today;
+    const records = relevant.filter(entry => inRange(entry.date, from, to));
+    let sessions = 0;
+    let durationCount = 0;
+    let minutes = 0;
+    let loadCount = 0;
+    let load = 0;
+    let bestGrade: string | null = null;
+    let bestRank = -Infinity;
+    for (const entry of records) {
+      if (entry.kind === "climb_session") {
+        sessions++;
+        const duration = measuredNumber(entry.properties.minutes, 0);
+        if (duration === null || duration === 0) continue;
+        durationCount++;
+        minutes += duration;
+        const rpe = measuredNumber(entry.properties.rpe, 0, 10);
+        if (rpe !== null) {
+          loadCount++;
+          load += duration * rpe;
+        }
+      } else if (entry.kind === "climb_attempt" && ["完攀", "首攀"].includes(entry.properties.result)) {
+        const rank = gradeRank(entry.properties.grade, discipline);
+        if (rank !== null && rank > bestRank) {
+          bestGrade = entry.properties.grade;
+          bestRank = rank;
+        }
+      }
+    }
+    return {from, to, partial: index === weeks - 1, sessions, durationCount, minutes, loadCount, load, bestGrade, bestRank};
+  });
 }

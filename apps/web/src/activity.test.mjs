@@ -1,10 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { climbingSummary, weekRange, weekSummary } from "./activity.ts";
+import { climbingSummary, climbingWeeks, gradeRank, weekRange, weekSummary } from "./activity.ts";
 
 function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
+
+test("weekly load ignores missing or out-of-scale RPE and keeps true zero", () => {
+  const records = [
+    entry("climb_session", "complete", "2026-12-01", {discipline: "抱石", minutes: "60", rpe: "7"}),
+    entry("climb_session", "missing", "2026-12-01", {discipline: "抱石", minutes: "40", rpe: ""}),
+    entry("climb_session", "zero", "2026-12-02", {discipline: "抱石", minutes: "30", rpe: "0"}),
+    entry("climb_session", "invalid", "2026-12-02", {discipline: "抱石", minutes: "20", rpe: "11"}),
+    entry("climb_session", "future", "2026-12-06", {discipline: "抱石", minutes: "99", rpe: "10"}),
+    entry("climb_attempt", "send", "2026-12-02", {discipline: "抱石", grade: "V4", result: "完攀"}),
+    entry("climb_attempt", "try", "2026-12-02", {discipline: "抱石", grade: "V5", result: "未完成"}),
+  ];
+  const [week] = climbingWeeks(records, "抱石", 1, "2026-12-02", new Date(2026, 11, 2));
+  assert.deepEqual([week.sessions, week.minutes, week.loadCount, week.load, week.bestGrade, week.partial], [4, 150, 2, 420, "V4", true]);
+  assert.ok(gradeRank("5.10d", "难度") < gradeRank("5.11a", "难度"));
+  assert.equal(gradeRank("5.11a", "抱石"), null);
+});
 
 test("week review separates completed date from task planning date", () => {
   const [from, to] = weekRange(0, new Date(2026, 11, 2));

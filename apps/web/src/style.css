@@ -72,6 +72,25 @@ p{line-height:1.6}
 .climbing-trends-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .climbing-trends-heading h2{font-size:1.25rem;margin:0}
 .climbing-trends-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:stretch}
+.climbing-trends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.climbing-coverage{margin-bottom:12px;align-items:center}
+.climbing-trends-grid>.ant-card{min-width:0}
+.climbing-chart-card .ant-segmented{max-width:100%;overflow-x:auto}
+.trend-bars{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:.875rem}
+.trend-bar-row{display:grid;grid-template-columns:minmax(50px,max-content) minmax(30px,1fr) minmax(70px,max-content);align-items:center;gap:8px}
+.trend-bar-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.trend-bar-row small,.chart-note{color:#61596f;font-size:.875rem}
+.trend-bar-track{height:12px;border-radius:4px;background:var(--theme-soft,#eee7fb);overflow:hidden}
+.trend-bar-track>span{display:block;height:100%;background:var(--theme-primary,#6750a4);border-radius:4px}
+.trend-bar-track>span.partial{background:repeating-linear-gradient(135deg,var(--theme-primary,#6750a4) 0 4px,var(--theme-accent,#b9a7e6) 4px 8px)}
+.grade-chart-scroll{overflow-x:auto}
+.grade-chart{width:100%;border-collapse:collapse;font-size:.875rem;text-align:center}
+.grade-chart th,.grade-chart td{min-width:64px;padding:6px;border-bottom:1px solid var(--theme-border,#e4dfee);white-space:nowrap}
+.grade-chart th{font-weight:600;color:#514a61}
+.grade-point{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--theme-primary,#6750a4)}
+.climbing-methods{margin-top:16px;padding:12px 16px;border:1px solid var(--theme-border,#e4dfee);border-radius:10px;background:#fff}
+.climbing-methods summary{cursor:pointer;font-weight:650;color:var(--theme-strong,#503688)}
+@media(max-width:960px){.climbing-trends-grid{grid-template-columns:minmax(0,1fr)}}
 .task-done{--schedule-bg:#eaf6ef;--schedule-border:#c7e4d1;--schedule-accent:#387c56;--schedule-ink:#24573b}
 .task-pending{--schedule-bg:#f4f5f7;--schedule-border:#d9dee7;--schedule-accent:#718096;--schedule-ink:#414c5b}
 .task-active{--schedule-bg:#eaf3ff;--schedule-border:#c8dbf5;--schedule-accent:#427cb9;--schedule-ink:#244f7d}
