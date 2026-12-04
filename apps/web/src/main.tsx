@@ -6,6 +6,7 @@ import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
 import { ClimbMedia, supportsClimbMedia } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
+import { GradeCountsField, GradeCountTags } from "./grade-counts";
 import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
 import { weekRange, type Entry } from "./activity";
 import { defaultPreferences, PreferencesProvider, RegionalSettings, ThemePicker, usePreferences, type Preferences } from "./preferences";
@@ -360,6 +361,7 @@ function App() {
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
         {entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
+        {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
         {goalCards && <div className="goal-progress">
           <span>{t("进度（%）")}</span>
           {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
@@ -560,6 +562,7 @@ function App() {
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
         {detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
+        {detail.kind === "climb_session" && <GradeCountTags value={detail.properties.routesByGrade} />}
         {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
         <Space wrap className="actions">
           <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>{t("编辑记录")}</Button>
@@ -617,6 +620,10 @@ function App() {
             : <Input type={field.type || "text"} min={climbCount ? 0 : undefined} step={climbCount ? 1 : undefined} />}</Form.Item>;
         })}
         <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
+        {editing?.kind === "climb_session" && <Form.Item name={["properties", "routesByGrade"]} label={t("按等级记录完攀数")}
+          extra={t("如果已填各等级数量，可留空完攀总数。已填总数时，系统不会重复相加。")}>
+          <GradeCountsField />
+        </Form.Item>}
         {editing?.kind === "card" ? <Form.Item noStyle shouldUpdate={(before, after) =>
           before.properties?.cardType !== after.properties?.cardType || before.properties?.cardTemplate !== after.properties?.cardTemplate}>
           {({getFieldValue}) => {

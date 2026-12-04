@@ -89,6 +89,62 @@ function routeCount(value: string | undefined) {
   return number !== null && Number.isInteger(number) ? number : null;
 }
 
+export type GradeCount = {grade: string; count: string};
+
+export function readGradeCounts(value: string | undefined): GradeCount[] {
+  if (!value) return [];
+  try {
+    const rows: unknown = JSON.parse(value);
+    return Array.isArray(rows) ? rows.filter((row): row is GradeCount =>
+      row && typeof row.grade === "string" && typeof row.count === "string") : [];
+  } catch { return []; }
+}
+
+function gradedSends(entry: Entry, discipline: string) {
+  return readGradeCounts(entry.properties.routesByGrade).flatMap(row => {
+    const grade = discipline === "抱石" ? row.grade.trim().toUpperCase() : row.grade.trim().toLowerCase();
+    const count = routeCount(row.count);
+    return count !== null && gradeRank(grade, discipline) !== null ? [{grade, count}] : [];
+  });
+}
+
+export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
+  const days = new Map<string, {count: number; outcomes: Map<string, boolean>}>();
+  for (const [index, entry] of entries.entries()) {
+    if (entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
+    if (entry.kind === "climb_session") {
+      for (const {grade, count} of gradedSends(entry, discipline)) {
+        const key = entry.date + "/" + grade;
+        const day = days.get(key) ?? {count: 0, outcomes: new Map()};
+        day.count += count;
+        days.set(key, day);
+      }
+    }
+    if (entry.kind === "climb_attempt") {
+      const {grade, result, route} = entry.properties;
+      if (!["首攀", "完攀", "未完成"].includes(result) || gradeRank(grade, discipline) === null) continue;
+      const key = entry.date + "/" + grade;
+      const day = days.get(key) ?? {count: 0, outcomes: new Map()};
+      const routeKey = route ? "route:" + route : "entry:" + index;
+      day.outcomes.set(routeKey, day.outcomes.get(routeKey) === true || result !== "未完成");
+      days.set(key, day);
+    }
+  }
+  const grades = new Map<string, {grade: string; sent: number; logged: number}>();
+  for (const [key, day] of days) {
+    const grade = key.split("/")[1];
+    const details = [...day.outcomes.values()];
+    const sent = Math.max(day.count, details.filter(Boolean).length);
+    const failed = details.filter(value => !value).length;
+    if (!(sent + failed)) continue;
+    const row = grades.get(grade) ?? {grade, sent: 0, logged: 0};
+    row.sent += sent;
+    row.logged += sent + failed;
+    grades.set(grade, row);
+  }
+  return [...grades.values()].sort((a, b) => gradeRank(a.grade, discipline)! - gradeRank(b.grade, discipline)!);
+}
+
 function dailySendCounts(entries: Entry[]) {
   const days = new Map<string, Entry[]>();
   for (const entry of entries) {
@@ -97,12 +153,15 @@ function dailySendCounts(entries: Entry[]) {
     days.set(entry.date, day);
   }
   let totalSent = 0, ratedSent = 0, ratedTried = 0, countedSessions = 0;
-  for (const day of days.values()) {
+  const daily: {date: string; sent: number; tried: number}[] = [];
+  for (const [date, day] of days) {
+    const startSent = ratedSent, startTried = ratedTried;
     let loggedSent = 0, explicitSent = 0, explicitTried = 0;
     let hasLoggedSent = false;
     const withoutDenominator = new Map<string, number>();
     for (const entry of day.filter(entry => entry.kind === "climb_session")) {
-      const sent = routeCount(entry.properties.routesSent);
+      const grades = gradedSends(entry, entry.properties.discipline);
+      const sent = routeCount(entry.properties.routesSent) ?? (grades.length ? grades.reduce((sum, row) => sum + row.count, 0) : null);
       const tried = routeCount(entry.properties.routesTried);
       if (sent === null) continue;
       hasLoggedSent = true;
@@ -149,8 +208,9 @@ function dailySendCounts(entries: Entry[]) {
         ratedTried += sent + failures;
       }
     }
+    if (ratedTried > startTried) daily.push({date, sent: ratedSent - startSent, tried: ratedTried - startTried});
   }
-  return {totalSent, ratedSent, ratedTried, countedSessions};
+  return {totalSent, ratedSent, ratedTried, countedSessions, daily};
 }
 
 export function climbingWeeks(entries: Entry[], discipline: string, weeks: number, today: string, anchor: Date) {
@@ -167,6 +227,15 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
     let bestGrade: string | null = null;
     let bestRank = -Infinity;
     for (const entry of records) {
+      const sends = entry.kind === "climb_session" ? gradedSends(entry, discipline).filter(row => row.count > 0).map(row => row.grade)
+        : entry.kind === "climb_attempt" && ["完攀", "首攀"].includes(entry.properties.result) ? [entry.properties.grade] : [];
+      for (const grade of sends) {
+        const rank = gradeRank(grade, discipline);
+        if (rank !== null && rank > bestRank) {
+          bestGrade = grade;
+          bestRank = rank;
+        }
+      }
       if (entry.kind === "climb_session") {
         sessions++;
         const duration = measuredNumber(entry.properties.minutes, 0);
@@ -177,12 +246,6 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
         if (rpe !== null) {
           loadCount++;
           load += duration * rpe;
-        }
-      } else if (entry.kind === "climb_attempt" && ["完攀", "首攀"].includes(entry.properties.result)) {
-        const rank = gradeRank(entry.properties.grade, discipline);
-        if (rank !== null && rank > bestRank) {
-          bestGrade = entry.properties.grade;
-          bestRank = rank;
         }
       }
     }

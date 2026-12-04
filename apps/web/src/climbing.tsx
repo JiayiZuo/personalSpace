@@ -1,6 +1,6 @@
 import { Button, Card, Empty, Segmented, Space, Tag } from "antd";
 import { useState } from "react";
-import { climbingSummary, climbingWeeks, type Entry } from "./activity";
+import { climbingGradeRates, climbingSummary, climbingWeeks, type Entry } from "./activity";
 import { usePreferences } from "./preferences";
 import { calendarDate, zonedDate } from "./timezone";
 
@@ -14,7 +14,9 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
   const [metric, setMetric] = useState<Metric>("minutes");
   const today = zonedDate(preferences.timezone);
   const weeks = climbingWeeks(entries, discipline, windowSize, today, calendarDate(today));
-  const {grades, projects} = climbingSummary(entries, discipline, weeks[0].from, today);
+  const {projects} = climbingSummary(entries, discipline, weeks[0].from, today);
+  const grades = climbingGradeRates(entries, discipline, weeks[0].from, today);
+  const days = weeks.flatMap(week => week.daily).sort((left, right) => right.date.localeCompare(left.date));
   const totalSessions = weeks.reduce((sum, week) => sum + week.sessions, 0);
   const totalLoaded = weeks.reduce((sum, week) => sum + week.loadCount, 0);
   const counts = weeks.reduce((sum, week) => ({
@@ -84,20 +86,20 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
         <span className="trend-bar-track" aria-hidden="true"><span style={{width: grade.sent / grade.logged * 100 + "%"}} /></span>
         <strong>{ratio.format(grade.sent / grade.logged)} <small>({grade.sent}/{grade.logged})</small></strong>
       </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无线路尝试")} />}
-      <p className="chart-note">{t("完攀线路数 ÷ 有结果的记录线路数。样本越少，比例波动越大。")}</p>
+      <p className="chart-note">{t("按同日同等级合并：完攀数加未完成线路数得到分母。未分等级的完攀总数仅参与按日统计。")}</p>
     </Card>
-    <Card title={t("训练日志完攀统计")} className="climbing-chart-card">
+    <Card title={t("每日完攀率")} className="climbing-chart-card">
       {counts.covered || counts.tried ? <>
         <div className="metadata">
           <span>{t("完攀线路数")} <strong>{number.format(counts.sent)}</strong></span>
           {totalSessions > 0 && <span>{t("记录覆盖")} {counts.covered}/{totalSessions}</span>}
           {counts.tried > 0 && <span>{t("完攀率")} <strong>{ratio.format(counts.ratedSent / counts.tried)}</strong> ({counts.ratedSent}/{counts.tried})</span>}
         </div>
-        {counts.tried > 0 ? <ul className="trend-bars" aria-label={t("完攀率")}>
-          {weeks.map(week => <li key={week.from} className="trend-bar-row">
-            <span>{dateLabel(week.from)}</span>
-            <span className="trend-bar-track" aria-hidden="true"><span style={{width: (week.ratedTried ? week.ratedSent / week.ratedTried * 100 : 0) + "%"}} /></span>
-            <strong>{week.ratedTried ? <>{ratio.format(week.ratedSent / week.ratedTried)} <small>({week.ratedSent}/{week.ratedTried})</small></> : "—"}</strong>
+        {counts.tried > 0 ? <ul className="trend-bars daily-send-bars" aria-label={t("每日完攀率")}>
+          {days.map(day => <li key={day.date} className="trend-bar-row">
+            <time dateTime={day.date}>{dateLabel(day.date)}</time>
+            <span className="trend-bar-track" aria-hidden="true"><span style={{width: (day.sent / day.tried * 100) + "%"}} /></span>
+            <strong>{ratio.format(day.sent / day.tried)} <small>({day.sent}/{day.tried})</small></strong>
           </li>)}
         </ul> : <p className="chart-note">{t("补填尝试线路数即可计算完攀率")}</p>}
       </> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无训练日志完攀数量")} />}

@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"strconv"
@@ -23,6 +24,35 @@ func validClimbCounts(properties map[string]string) bool {
 		sentCount, err = strconv.ParseUint(sent, 10, 31)
 		if err != nil {
 			return false
+		}
+	}
+	if raw := properties["routesByGrade"]; raw != "" {
+		var rows []struct {
+			Grade string `json:"grade"`
+			Count string `json:"count"`
+		}
+		if json.Unmarshal([]byte(raw), &rows) != nil || len(rows) > 100 {
+			return false
+		}
+		var graded uint64
+		for _, row := range rows {
+			if strings.TrimSpace(row.Grade) == "" && strings.TrimSpace(row.Count) == "" {
+				continue
+			}
+			if _, ok := normalizeGrade(properties["discipline"], row.Grade); !ok {
+				return false
+			}
+			count, err := strconv.ParseUint(strings.TrimSpace(row.Count), 10, 31)
+			if err != nil {
+				return false
+			}
+			graded += count
+		}
+		if graded > 2147483647 || (sent != "" && sentCount < graded) {
+			return false
+		}
+		if sent == "" {
+			sentCount = graded
 		}
 	}
 	return tried == "" || sentCount <= triedCount

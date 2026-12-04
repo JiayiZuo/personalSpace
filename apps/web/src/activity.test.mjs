@@ -1,10 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { climbingSummary, climbingWeeks, gradeRank, weekRange, weekSummary } from "./activity.ts";
+import { climbingGradeRates, climbingSummary, climbingWeeks, gradeRank, weekRange, weekSummary } from "./activity.ts";
 
 function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
+
+test("grade counts combine with unfinished routes by grade and provide daily totals without duplication", () => {
+  const date = "2026-12-02";
+  const logs = [
+    entry("climb_session", "totals", date, {discipline:"抱石", routesByGrade:JSON.stringify([{grade:"V3",count:"4"},{grade:"V4",count:"2"}])}),
+    entry("climb_attempt", "sent", date, {discipline:"抱石", grade:"V4", route:"a", result:"完攀"}),
+    entry("climb_attempt", "fail3", date, {discipline:"抱石", grade:"V3", route:"b", result:"未完成"}),
+    entry("climb_attempt", "fail4", date, {discipline:"抱石", grade:"V4", route:"c", result:"未完成"}),
+  ];
+  assert.deepEqual(climbingGradeRates(logs,"抱石",date,date), [
+    {grade:"V3",sent:4,logged:5},{grade:"V4",sent:2,logged:3},
+  ]);
+  const [week] = climbingWeeks(logs,"抱石",1,date,new Date(2026,11,2));
+  assert.deepEqual(week.daily,[{date,sent:6,tried:8}]);
+  assert.equal(week.bestGrade,"V4");
+});
 
 test("session counts support send-only logs and do not double count detailed attempts", () => {
   const date = "2026-12-02";

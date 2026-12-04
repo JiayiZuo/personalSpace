@@ -77,6 +77,9 @@ p{line-height:1.6}
 .climbing-trends-grid>.ant-card{min-width:0}
 .climbing-chart-card .ant-segmented{max-width:100%;overflow-x:auto}
 .trend-bars{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:.875rem}
+.daily-send-bars{max-height:300px;overflow:auto}
+.grade-count-fields{display:grid;gap:8px;justify-items:start}
+.grade-count-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;width:100%}
 .trend-bar-row{display:grid;grid-template-columns:minmax(50px,max-content) minmax(30px,1fr) minmax(70px,max-content);align-items:center;gap:8px}
 .trend-bar-row strong{text-align:right;font-variant-numeric:tabular-nums}
 .trend-bar-row small,.chart-note{color:#61596f;font-size:.875rem}
