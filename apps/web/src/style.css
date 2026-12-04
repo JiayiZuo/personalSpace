@@ -33,6 +33,14 @@ p{line-height:1.6}
 .report-grid{margin-bottom:16px}
 .record-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .entry-content{min-width:0}
+.climb-media{margin-block:10px}
+.climb-media-actions{margin-block:6px}
+.climb-file-grid{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.climb-file{min-width:0;padding:8px;border:1px solid var(--theme-border,#e4dfee);border-radius:8px;display:grid;gap:6px;justify-items:start;overflow-wrap:anywhere}
+.climb-file img{display:block;max-width:100%;width:160px;height:100px;object-fit:cover;border-radius:5px}
+.climb-sketch{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;border:1px solid var(--theme-border,#e4dfee);background:#fff;border-radius:8px}
+.climb-ink{width:28px;height:28px;border:2px solid white;border-radius:50%;cursor:pointer}
+.climb-ink[aria-pressed=true]{outline:2px solid var(--theme-primary,#6750a4)}
 .vocabulary-table-wrap{margin:8px 0;overflow-x:auto}
 .vocabulary-table{width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:8px}
 .vocabulary-table th,.vocabulary-table td{width:33.333%;padding:6px 8px;border:1px solid var(--theme-border,#e4dfee);text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:normal}

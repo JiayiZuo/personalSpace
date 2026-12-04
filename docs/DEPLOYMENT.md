@@ -4,11 +4,11 @@
 
 使用根目录的 `render.yaml` 创建 Blueprint。它部署一个免费 Docker Web Service 和一个免费 Key Value 实例。Render 提供 HTTPS 与 `onrender.com` 地址。Web Service 会休眠，会话缓存重启后需要重新登录。
 
-1. 在 [TiDB Cloud](https://tidbcloud.com/) 创建 MySQL-compatible Starter 实例，将消费上限设置为 0。创建应用专用数据库，依次执行 `db/migrations` 中的 000001、000002、000004、000005 和 000006 的 up SQL。Render 方案停用 Kafka，跳过含 MySQL 触发器的 000003。已有部署只需运行尚未执行的迁移。使用 TLS，优先把数据库网络放行范围限制为 Render 服务的出站地址及执行迁移所需的管理地址。
+1. 在 [TiDB Cloud](https://tidbcloud.com/) 创建 MySQL-compatible Starter 实例，将消费上限设置为 0。创建应用专用数据库，依次执行 `db/migrations` 中 000001、000002、000004 至 000008 的 up SQL。Render 方案停用 Kafka，跳过含 MySQL 触发器的 000003。已有部署只需运行尚未执行的迁移。使用 TLS，优先把数据库网络放行范围限制为 Render 服务的出站地址及执行迁移所需的管理地址。
 2. 将源代码推送到已授权的 Git 仓库，在 [Render Dashboard](https://dashboard.render.com/) 选择 New Blueprint 并连接该仓库。只需手动填写 `MYSQL_DSN`，格式为 `USER:PASSWORD@tcp(HOST:4000)/DB?tls=true`。连接信息保存在平台控制台。
 3. 部署成功后访问服务地址的 `/healthz`。验证注册和保存日记，再验证重新部署后的数据读取。若启用自定义域名，将 `APP_ORIGIN` 设为实际访问的 HTTPS 地址。
 
-Render 免费版无持久盘。Blueprint 默认设置 `ATTACHMENT_BACKEND=disabled`，界面隐藏记录附件上传入口。个人资料的头像和顶部壁纸存入数据库，可在此模式使用。需要记录附件时，可以在部署配置中改为 `s3`，并配置私有桶对应的 `S3_ENDPOINT`、`S3_REGION`、`S3_BUCKET`、`S3_ACCESS_KEY` 和 `S3_SECRET_KEY`。Render 方案的数据库使用 MySQL 协议兼容服务，真实 TiDB 环境仍需执行上线验证。
+Render 免费版无持久盘。Blueprint 默认设置 `ATTACHMENT_BACKEND=disabled`，关闭通用附件上传。头像、顶部壁纸和攀岩附件写入数据库，攀岩附件限制为每个 2 MB、每条记录 10 个、每账号 50 MB。需要通用附件时，可以在部署配置中改为 `s3`，并配置私有桶对应的 `S3_ENDPOINT`、`S3_REGION`、`S3_BUCKET`、`S3_ACCESS_KEY` 和 `S3_SECRET_KEY`。Render 方案的数据库使用 MySQL 协议兼容服务，真实 TiDB 环境仍需执行上线验证。
 
 ## Oracle Cloud Always Free
 

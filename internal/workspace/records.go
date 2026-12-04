@@ -24,14 +24,15 @@ var kinds = map[string]bool{
 }
 
 type record struct {
-	Attachments []attachment      `json:"attachments,omitempty"`
-	ID          string            `json:"id,omitempty"`
-	Kind        string            `json:"kind"`
-	Title       string            `json:"title"`
-	Body        string            `json:"body"`
-	Date        string            `json:"date"`
-	Properties  map[string]string `json:"properties"`
-	Version     int               `json:"version"`
+	ClimbAttachments []climbAttachment `json:"climbAttachments,omitempty"`
+	Attachments      []attachment      `json:"attachments,omitempty"`
+	ID               string            `json:"id,omitempty"`
+	Kind             string            `json:"kind"`
+	Title            string            `json:"title"`
+	Body             string            `json:"body"`
+	Date             string            `json:"date"`
+	Properties       map[string]string `json:"properties"`
+	Version          int               `json:"version"`
 }
 
 func readRecord(w http.ResponseWriter, r *http.Request) (record, bool) {
@@ -116,6 +117,10 @@ func (s Server) list(w http.ResponseWriter, r *http.Request, owner string) {
 			fail(w, http.StatusInternalServerError, "读取附件失败")
 			return
 		}
+	}
+	if err = s.addClimbAttachments(r.Context(), owner, entries); err != nil {
+		fail(w, http.StatusInternalServerError, "读取攀岩附件失败")
+		return
 	}
 	reply(w, http.StatusOK, entries)
 }

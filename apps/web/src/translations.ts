@@ -124,8 +124,19 @@ const rows = `
 只读订阅只包含标记为允许订阅的日程。|唯讀訂閱只包含標記為允許訂閱的行程。|The read-only feed includes only events marked for subscription.|Le flux en lecture seule ne contient que les événements autorisés.|読み取り専用の購読には許可した予定のみ含まれます。
 JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates new copies.|L’import JSON crée des copies.|JSON のインポートでコピーを作成します。
 文件附件随服务器备份单独保存。|檔案附件隨伺服器備份另行儲存。|Attachments are stored separately in server backups.|Les pièces jointes sont sauvegardées séparément.|添付ファイルはサーバーのバックアップに別途保存されます。
-当前部署未启用附件上传。|目前部署未啟用附件上傳。|Attachment uploads are disabled on this deployment.|L’envoi de pièces jointes est désactivé sur ce déploiement.|この環境では添付ファイルのアップロードは無効です。
+当前部署未启用通用附件上传。|目前部署未啟用一般附件上傳。|General attachment uploads are disabled on this deployment.|L’envoi de pièces jointes générales est désactivé sur ce déploiement.|この環境では一般添付ファイルのアップロードは無効です。
 添加附件|新增附件|Add attachment|Ajouter une pièce jointe|添付ファイルを追加
+拍照|拍照|Take photo|Prendre une photo|写真を撮る
+手绘线路|手繪路線|Draw a route|Dessiner une voie|ルートを描く
+选择照片作为底图|選擇照片作為底圖|Use photo as background|Utiliser une photo en arrière-plan|写真を背景に使う
+画笔颜色|畫筆顏色|Pen color|Couleur du trait|ペンの色
+线路画布|路線畫布|Route drawing canvas|Zone de dessin de la voie|ルート描画キャンバス
+撤销一笔|復原一筆|Undo stroke|Annuler le dernier trait|一筆取り消す
+保存线路图|儲存路線圖|Save route sketch|Enregistrer le croquis|ルート図を保存
+无法打开这张图片|無法開啟這張圖片|Could not open the image|Impossible d’ouvrir l’image|画像を開けませんでした
+无法生成线路图|無法產生路線圖|Could not create the route sketch|Impossible de créer le croquis|ルート図を作成できませんでした
+移除这个附件？|移除此附件？|Remove this attachment?|Supprimer cette pièce jointe ?|この添付ファイルを削除しますか？
+攀岩附件不能超过 2 MB|攀岩附件不得超過 2 MB|Climbing attachments must be 2 MB or less|Les pièces jointes sont limitées à 2 Mo|添付ファイルは2MB以下にしてください
 全部日期|所有日期|All dates|Toutes les dates|すべての日付
 查看全部|查看全部|Show all|Tout afficher|すべて表示
 全部|全部|All|Tout|すべて

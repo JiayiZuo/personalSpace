@@ -41,6 +41,25 @@ const people = api + "/people?q=" + handle;
 const space = api + "/spaces/" + handle;
 await call(api + "/profile", {method:"PUT",cookie,data:profile});
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nm3sAAAAASUVORK5CYII=","base64");
+for (const kind of ["climb_session","climb_plan","climb_route","climb_attempt"]) {
+  const item = await (await call(api + "/records",{method:"POST",cookie,expected:201,data:{
+    kind,title:"攀岩附件验证",body:"",date,properties:{discipline:"抱石",grade:"V3"},version:0,
+  }})).json();
+  const data = new FormData();
+  data.set("file",new Blob([png]),"线路图.png");
+  const uploadPath = api + "/climbing/records/" + item.id + "/attachments";
+  await call(uploadPath,{method:"POST",cookie:other,raw:data,expected:404});
+  const attachment = await (await call(uploadPath,{method:"POST",cookie,raw:data,expected:201})).json();
+  const attachmentPath = api + "/climbing/attachments/" + attachment.id;
+  await call(attachmentPath,{cookie:other,expected:404});
+  const picture = await call(attachmentPath + "?preview=1",{cookie});
+  assert.match(picture.headers.get("content-disposition"),/^inline/);
+  assert.deepEqual(Buffer.from(await picture.arrayBuffer()),png);
+  const entries = await (await call(api + "/records?kind=" + kind,{cookie})).json();
+  assert.deepEqual(entries.find(entry=>entry.id===item.id).climbAttachments,[attachment]);
+  await call(attachmentPath,{method:"DELETE",cookie,expected:204});
+  await call(attachmentPath,{cookie,expected:404});
+}
 const ownImages = api + "/profile/images";
 await call(ownImages + "/cover", {method:"PUT",cookie,raw:"invalid file",expected:415});
 await call(ownImages + "/avatar", {method:"PUT",cookie,raw:new Blob([png]),expected:204});

@@ -1,0 +1,208 @@
+import { Alert, Button, Modal, Popconfirm, Space } from "antd";
+import { useRef, useState, type PointerEvent } from "react";
+import { usePreferences } from "./preferences";
+
+export type ClimbAttachment = {id: string; filename: string; mediaType: string};
+const limit = 2 * 1024 * 1024;
+const endpoint = "/api/v1/climbing";
+const editableKinds = new Set(["climb_session", "climb_plan", "climb_route", "climb_attempt"]);
+export const supportsClimbMedia = (kind: string) => editableKinds.has(kind);
+
+type Point = {x: number; y: number};
+type Stroke = {color: string; points: Point[]};
+const colors = ["#dd2440", "#216ed9", "#156e47", "#212532"];
+
+function RouteSketch({open, close, save, busy, uploadError}: {
+  open: boolean; close: () => void; save: (file: File) => Promise<void>; busy: boolean; uploadError: string;
+}) {
+  const {t} = usePreferences();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const background = useRef<ImageBitmap | null>(null);
+  const strokes = useRef<Stroke[]>([]);
+  const pointer = useRef<number | null>(null);
+  const [color, setColor] = useState(colors[0]);
+  const [count, setCount] = useState(0);
+  const [hasPhoto, setHasPhoto] = useState(false);
+  const [error, setError] = useState("");
+
+  function drawSegment(ctx: CanvasRenderingContext2D, color: string, from: Point, to: Point) {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath();
+    if (from.x === to.x && from.y === to.y) {
+      ctx.arc(to.x, to.y, 2.5, 0, 2 * Math.PI); ctx.fill();
+    } else {
+      ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    }
+  }
+
+  function redraw() {
+    const surface = canvas.current;
+    const ctx = surface?.getContext("2d");
+    if (!surface || !ctx) return;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, surface.width, surface.height);
+    const photo = background.current;
+    if (photo) {
+      const scale = Math.min(surface.width / photo.width, surface.height / photo.height);
+      const width = photo.width * scale;
+      const height = photo.height * scale;
+      ctx.drawImage(photo, (surface.width - width) / 2, (surface.height - height) / 2, width, height);
+    }
+    for (const stroke of strokes.current) {
+      stroke.points.forEach((point, index) => drawSegment(ctx, stroke.color, stroke.points[index - 1] ?? point, point));
+    }
+  }
+
+  function pointOf(event: PointerEvent<HTMLCanvasElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {x: (event.clientX - rect.left) * event.currentTarget.width / rect.width,
+      y: (event.clientY - rect.top) * event.currentTarget.height / rect.height};
+  }
+
+  function start(event: PointerEvent<HTMLCanvasElement>) {
+    if (busy || pointer.current !== null || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointer.current = event.pointerId;
+    const point = pointOf(event);
+    strokes.current.push({color, points: [point]});
+    setCount(strokes.current.length);
+    const ctx = event.currentTarget.getContext("2d");
+    if (ctx) drawSegment(ctx, color, point, point);
+  }
+
+  function move(event: PointerEvent<HTMLCanvasElement>) {
+    if (event.pointerId !== pointer.current) return;
+    const stroke = strokes.current.at(-1);
+    const ctx = event.currentTarget.getContext("2d");
+    if (!stroke || !ctx) return;
+    const point = pointOf(event);
+    drawSegment(ctx, stroke.color, stroke.points[stroke.points.length - 1], point);
+    stroke.points.push(point);
+  }
+
+  function finish(event: PointerEvent<HTMLCanvasElement>) {
+    if (event.pointerId === pointer.current) pointer.current = null;
+  }
+
+  async function setPhoto(file: File) {
+    try {
+      const photo = await createImageBitmap(file);
+      if (!canvas.current) { photo.close(); return; }
+      background.current?.close();
+      background.current = photo;
+      setHasPhoto(true); setError(""); redraw();
+    } catch { setError(t("无法打开这张图片")); }
+  }
+
+  function reset() {
+    background.current?.close();
+    background.current = null;
+    strokes.current = [];
+    pointer.current = null;
+    setCount(0); setHasPhoto(false); setError("");
+  }
+
+  function saveDrawing() {
+    if (!canvas.current || busy) return;
+    canvas.current.toBlob(blob => {
+      if (blob) void save(new File([blob], "climbing-route.jpg", {type: "image/jpeg"}));
+      else setError(t("无法生成线路图"));
+    }, "image/jpeg", 0.9);
+  }
+
+  return <Modal open={open} title={t("手绘线路")} width={780} onCancel={close} afterClose={reset}
+    afterOpenChange={visible => { if (visible) redraw(); }} destroyOnHidden onOk={saveDrawing}
+    okText={t("保存线路图")} cancelText={t("取消")} confirmLoading={busy} okButtonProps={{disabled: !count && !hasPhoto}}>
+    {(error || uploadError) && <Alert type="error" showIcon message={error || uploadError} />}
+    <Space wrap className="climb-media-actions">
+      <label className="upload">{t("选择照片作为底图")}<input type="file" accept="image/*" disabled={busy} onChange={event => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) void setPhoto(file);
+      }} /></label>
+      {colors.map((value, index) => <button type="button" key={value} className="climb-ink" style={{background: value}}
+        aria-label={t("画笔颜色") + " " + (index + 1)} aria-pressed={color === value} onClick={() => setColor(value)} />)}
+      <Button size="small" disabled={!count || busy} onClick={() => {
+        strokes.current.pop(); setCount(strokes.current.length); redraw();
+      }}>{t("撤销一笔")}</Button>
+    </Space>
+    <canvas ref={canvas} className="climb-sketch" width={1000} height={620} aria-label={t("线路画布")}
+      onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} />
+  </Modal>;
+}
+
+async function shrinkPhoto(file: File) {
+  if (!file.type.startsWith("image/") ||
+    (file.size <= limit && ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(file.type))) return file;
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ? new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {type: "image/jpeg"}) : file;
+  } finally { image.close(); }
+}
+
+export function ClimbMedia({id, files = [], refresh}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>}) {
+  const {t} = usePreferences();
+  const [drawing, setDrawing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(file: File) {
+    setBusy(true); setError("");
+    try {
+      const prepared = await shrinkPhoto(file);
+      if (prepared.size > limit) throw new Error("攀岩附件不能超过 2 MB");
+      const data = new FormData();
+      data.append("file", prepared);
+      const response = await fetch(endpoint + "/records/" + encodeURIComponent(id) + "/attachments", {method: "POST", body: data});
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "上传失败");
+      setDrawing(false);
+      await refresh();
+    } catch (err) { setError(t((err as Error).message)); }
+    finally { setBusy(false); }
+  }
+
+  async function remove(file: ClimbAttachment) {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(endpoint + "/attachments/" + encodeURIComponent(file.id), {method: "DELETE"});
+      if (!response.ok) throw new Error("移除图片失败");
+      await refresh();
+    } catch (err) { setError(t((err as Error).message)); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="climb-media">
+    <Space wrap className="climb-media-actions">
+      {([
+        {label: "添加附件", accept: "image/jpeg,image/png,image/gif,image/webp,.pdf,.docx,.txt", camera: false},
+        {label: "拍照", accept: "image/*", camera: true},
+      ] as const).map(choice => <label className="upload" key={choice.label}>{t(choice.label)}
+        <input aria-label={t(choice.label)} type="file" accept={choice.accept} capture={choice.camera ? "environment" : undefined} disabled={busy} onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void save(file);
+        }} />
+      </label>)}
+      <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>
+    </Space>
+    {busy && <span className="metadata">{t("处理中…")}</span>}
+    {error && !drawing && <Alert showIcon type="error" message={error} />}
+    {files.length > 0 && <div className="climb-file-grid">{files.map(file => {
+      const url = endpoint + "/attachments/" + encodeURIComponent(file.id);
+      return <div className="climb-file" key={file.id}>
+        {file.mediaType.startsWith("image/") && <a href={url + "?preview=1"} target="_blank" rel="noreferrer"><img src={url + "?preview=1"} loading="lazy" alt={file.filename} /></a>}
+        <a href={url} download>{file.filename}</a>
+        <Popconfirm title={t("移除这个附件？")} onConfirm={() => remove(file)}><Button size="small" danger disabled={busy}>{t("移除")}</Button></Popconfirm>
+      </div>;
+    })}</div>}
+    <RouteSketch open={drawing} close={() => {if (!busy) setDrawing(false);}} save={save} busy={busy} uploadError={error} />
+  </div>;
+}

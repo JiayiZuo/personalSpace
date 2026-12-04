@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
+import { ClimbMedia, supportsClimbMedia } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
 import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
 import { weekRange, type Entry } from "./activity";
@@ -371,9 +372,10 @@ function App() {
           }) : displayed}</span>;
         })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
+        {entry.id && supportsClimbMedia(entry.kind) && <ClimbMedia id={entry.id} files={entry.climbAttachments} refresh={refresh} />}
       </div>
       <Space wrap className={cards ? "schedule-card-actions" : undefined}>
-        {attachmentsEnabled && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
+        {attachmentsEnabled && !supportsClimbMedia(entry.kind) && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
           if (file) void action(() => upload(entry, file));
@@ -516,7 +518,7 @@ function App() {
         {page === "settings" && <div className="settings-grid">
           <RegionalSettings save={savePreferences} />
           <Card title={t("数据与订阅")}><Space wrap><Button href={api + "/export"}>{t("导出 JSON")}</Button><Button href={api + "/calendar/export.ics"}>{t("下载 ICS")}</Button></Space>
-            <p>{t("JSON 导入为新增副本。")} {t(attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用附件上传。")}</p>
+            <p>{t("JSON 导入为新增副本。")} {t(attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用通用附件上传。")}</p>
             <label className="upload">{t("导入 JSON")}<input type="file" accept=".json,application/json" onChange={event => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
@@ -545,6 +547,7 @@ function App() {
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
         {detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
+        {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
         <Space wrap className="actions">
           <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>{t("编辑记录")}</Button>
           {detail.id && isVocabulary(detail) && <Button href={vocabularyExportURL(detail.id)} download>{t("导出 Word")}</Button>}

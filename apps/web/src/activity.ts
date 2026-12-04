@@ -7,6 +7,7 @@ export type Entry = {
   properties: Record<string, string>;
   version: number;
   attachments?: {id: string; filename: string}[];
+  climbAttachments?: {id: string; filename: string; mediaType: string}[];
 };
 
 export function localDate(now = new Date()) {
