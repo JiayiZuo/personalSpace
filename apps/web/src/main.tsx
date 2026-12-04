@@ -319,7 +319,7 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "note" | "climbing" = "list") {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "learning" | "climbing" = "list") {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
     const calendarCards = layout === "event";
     const goalCards = layout === "goal";
@@ -335,7 +335,7 @@ function App() {
       const progress = Number.isFinite(numericProgress) ? Math.min(100, Math.max(0, numericProgress)) : null;
       const taskStatus = entry.properties.status || "待开始";
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
-      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "note" ? "note-card" : "goal-card";
+      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -350,7 +350,7 @@ function App() {
           <span className="schedule-badge">{t(taskStatus)}</span>
           {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
         </div>}
-        {layout === "note" && entry.date && <div className="schedule-card-header">
+        {layout === "learning" && entry.date && <div className="schedule-card-header">
           <time dateTime={entry.date}>{entry.date}</time>
         </div>}
         {climbingCards && <div className="schedule-card-header">
@@ -437,14 +437,26 @@ function App() {
     const sorted = [...groups].sort(([a, left], [b, right]) =>
       Number(a === "uncategorized") - Number(b === "uncategorized") || left.label.localeCompare(right.label, language));
     return <div className="learning-groups">{sorted.map(([key, group]) => kind === "note" ?
-      <details key={key} className="learning-group note-group">
+      <details key={key} open className="learning-group note-group">
         <summary><span>{group.label}</span> <Tag>{group.entries.length}</Tag></summary>
-        {renderEntries(group.entries, "note")}
+        {renderEntries(group.entries, "learning")}
       </details> :
       <section key={key} className="learning-group">
         <h3>{group.label} <Tag>{group.entries.length}</Tag></h3>
-        {renderEntries(group.entries)}
+        {renderEntries(group.entries, kind === "resource" ? "learning" : "list")}
       </section>)}</div>;
+  }
+
+  function renderReviewCardTypes(items: Entry[]) {
+    if (!items.length) return renderEntries(items);
+    const types = [
+      {label: "单词卡", entries: items.filter(isVocabulary)},
+      {label: "普通复习卡", entries: items.filter(entry => !isVocabulary(entry))},
+    ];
+    return <div className="review-types">{types.map(type => <section key={type.label} className="review-type">
+      <h3>{t(type.label)} <Tag>{type.entries.length}</Tag></h3>
+      {renderLearningGroups(type.entries)}
+    </section>)}</div>;
   }
 
   const visibleEntries = entries.filter(entry =>
@@ -506,9 +518,9 @@ function App() {
             placeholder={t("全部周期")} value={goalPeriods} onChange={setGoalPeriods}
             options={["年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
-          {page === "learning" && learningCategoryKinds.has(kind)
-            ? renderLearningGroups(visibleEntries)
-            : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "event" || kind === "goal" || kind === "task" ? kind : "list")}
+          {page === "learning" && kind === "card" ? renderReviewCardTypes(visibleEntries)
+            : page === "learning" && learningCategoryKinds.has(kind) ? renderLearningGroups(visibleEntries)
+            : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" ? kind : "list")}
         </Card>}
         {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {page === "people" && <PeopleSearch request={request} />}
