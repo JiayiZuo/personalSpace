@@ -1,7 +1,7 @@
 import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
 import { ConfirmDelete } from "./confirm-delete";
 import { ReviewSections, reviewSections } from "./planning-review";
-import { FormattedInput, FormattedText, plainText } from "./formatted-text";
+import { FormattedInput, FormattedInputGroup, FormattedText, plainText } from "./formatted-text";
 import { SortableCards } from "./sortable-cards";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -675,10 +675,10 @@ function App() {
           }}
         </Form.Item> : editing?.kind === "review" ? <Form.Item noStyle shouldUpdate={(before, after) =>
           before.properties?.period !== after.properties?.period}>
-          {({getFieldValue}) => reviewSections(getFieldValue(["properties", "period"])).map(({key, label}) =>
+          {({getFieldValue}) => <FormattedInputGroup>{reviewSections(getFieldValue(["properties", "period"])).map(({key, label}) =>
             <Form.Item key={key} name={key === "body" ? "body" : ["properties", key]} label={t(label)}>
               <FormattedInput rows={3} maxLength={key === "body" ? 15000 : 2000} />
-            </Form.Item>)}
+            </Form.Item>)}</FormattedInputGroup>}
         </Form.Item> : <Form.Item name="body" label={t("内容")}><FormattedInput /></Form.Item>}
         <Form.Item name={["properties", "visibility"]} label={t("记录可见性")}
           getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}

@@ -1,11 +1,37 @@
 import { Button, Input, Space } from "antd";
-import { type ComponentRef, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { usePreferences } from "./preferences";
 
 const prefix = "@personal-space:text:1@";
 const hexColor = /^#[0-9a-f]{6}$/i;
 type Run = {text: string; bold?: boolean; italic?: boolean; color?: string};
 type Format = Omit<Run, "text">;
+type ApplyFormat = (change: Format | ((selected: Run[]) => Format)) => void;
+const SharedToolbar = createContext<((apply: ApplyFormat) => void) | null>(null);
+
+function FormatToolbar({apply, disabled = false}: {apply: ApplyFormat; disabled?: boolean}) {
+  const {t} = usePreferences();
+  const [color, setColor] = useState("#fff199");
+  return <Space wrap className="formatted-toolbar" onMouseDown={event => {
+    if (event.target instanceof HTMLElement && event.target.closest("button")) event.preventDefault();
+  }}>
+    <Button disabled={disabled} size="small" onClick={() => apply(selected => ({bold: selected.every(run => run.bold) ? undefined : true}))}><strong>{t("加粗")}</strong></Button>
+    <Button disabled={disabled} size="small" onClick={() => apply(selected => ({italic: selected.every(run => run.italic) ? undefined : true}))}><em>{t("斜体")}</em></Button>
+    <input disabled={disabled} type="color" aria-label={t("高亮颜色")} value={color} onChange={event => setColor(event.target.value)} />
+    <Button disabled={disabled} size="small" onClick={() => apply({color})}>{t("应用高亮")}</Button>
+    <Button disabled={disabled} size="small" onClick={() => apply({bold: undefined, italic: undefined, color: undefined})}>{t("清除格式")}</Button>
+  </Space>;
+}
+
+export function FormattedInputGroup({children}: {children: ReactNode}) {
+  const [active, setActive] = useState<ApplyFormat>();
+  return <SharedToolbar.Provider value={apply => setActive(() => apply)}>
+    <div className="formatted-input-group">
+      <FormatToolbar apply={change => active?.(change)} disabled={!active} />
+      {children}
+    </div>
+  </SharedToolbar.Provider>;
+}
 
 function read(value: string): Run[] {
   if (value.startsWith(prefix)) {
@@ -65,9 +91,11 @@ export function FormattedInput({value = "", onChange, id, rows = 4, maxLength = 
   value?: string; onChange?: (value: string) => void; id?: string; rows?: number; maxLength?: number; storedCharacters?: number;
 }) {
   const {t} = usePreferences();
+  const setToolbarTarget = useContext(SharedToolbar);
   const selection = useRef({start: 0, end: 0});
-  const input = useRef<ComponentRef<typeof Input.TextArea>>(null);
-  const [color, setColor] = useState("#fff199");
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  const applyLatest = useRef<ApplyFormat>(() => {});
+  const toolbarTarget = useRef<ApplyFormat>(change => applyLatest.current(change));
   const [error, setError] = useState("");
   const runs = read(value);
   const text = runs.map(run => run.text).join("");
@@ -82,28 +110,33 @@ export function FormattedInput({value = "", onChange, id, rows = 4, maxLength = 
     onChange?.(stored);
   }
 
-  function apply(change: Format | ((selected: Run[]) => Format)) {
+  applyLatest.current = change => {
+    const field = input.current;
+    if (!field?.isConnected) return;
+    if (document.activeElement === field) {
+      selection.current = {start: field.selectionStart, end: field.selectionEnd};
+    }
     const {start, end} = selection.current;
     if (start === end) {
       setError(t("请先选中文字。"));
-      input.current?.focus();
+      field.focus({preventScroll: true});
       return;
     }
     const selected = slice(runs, start, end);
     const format = typeof change === "function" ? change(selected) : change;
     commit([...slice(runs, 0, start), ...selected.map(run => ({...run, ...format})), ...slice(runs, end, text.length)]);
-    input.current?.focus();
-  }
+    field.focus({preventScroll: true});
+    field.setSelectionRange(start, end);
+  };
 
   return <div className="formatted-input">
-    <Space wrap className="formatted-toolbar">
-      <Button size="small" onClick={() => apply(selected => ({bold: selected.every(run => run.bold) ? undefined : true}))}><strong>{t("加粗")}</strong></Button>
-      <Button size="small" onClick={() => apply(selected => ({italic: selected.every(run => run.italic) ? undefined : true}))}><em>{t("斜体")}</em></Button>
-      <input type="color" aria-label={t("高亮颜色")} value={color} onChange={event => setColor(event.target.value)} />
-      <Button size="small" onClick={() => apply({color})}>{t("应用高亮")}</Button>
-      <Button size="small" onClick={() => apply({bold: undefined, italic: undefined, color: undefined})}>{t("清除格式")}</Button>
-    </Space>
-    <Input.TextArea id={id} ref={input} rows={rows} maxLength={maxLength} value={text}
+    {!setToolbarTarget && <FormatToolbar apply={toolbarTarget.current} />}
+    <Input.TextArea id={id} rows={rows} maxLength={maxLength} value={text}
+      onFocus={event => {
+        input.current = event.currentTarget;
+        setToolbarTarget?.(toolbarTarget.current);
+      }}
+      onBlur={event => { selection.current = {start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd}; }}
       onSelect={event => { selection.current = {start: event.currentTarget.selectionStart, end: event.currentTarget.selectionEnd}; }}
       onChange={event => {
         const next = event.target.value;
