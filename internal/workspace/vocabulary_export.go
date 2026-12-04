@@ -63,7 +63,7 @@ func vocabularyDOCX(title, body string, table bool) ([]byte, error) {
 	var document strings.Builder
 	document.WriteString(declaration + `<w:document xmlns:w="` + wordNS + `"><w:body>`)
 	writeVocabularyParagraph(&document, title, `<w:pStyle w:val="Title"/>`, "")
-	lines := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
+	lines := strings.Split(strings.ReplaceAll(vocabularyPlainText(body), "\r\n", "\n"), "\n")
 	if table {
 		document.WriteString(`<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblBorders>`)
 		for _, edge := range []string{"top", "left", "bottom", "right", "insideH", "insideV"} {
@@ -121,6 +121,27 @@ func vocabularyDOCX(title, body string, table bool) ([]byte, error) {
 		return nil, err
 	}
 	return result.Bytes(), nil
+}
+
+func vocabularyPlainText(body string) string {
+	encoded, ok := strings.CutPrefix(body, "@personal-space:text:1@")
+	if !ok {
+		return body
+	}
+	var runs []struct {
+		Text *string `json:"text"`
+	}
+	if json.Unmarshal([]byte(encoded), &runs) != nil || len(runs) == 0 {
+		return body
+	}
+	var text strings.Builder
+	for _, run := range runs {
+		if run.Text == nil {
+			return body
+		}
+		text.WriteString(*run.Text)
+	}
+	return text.String()
 }
 
 func writeVocabularyRow(document *strings.Builder, cells [3]string, header bool) {

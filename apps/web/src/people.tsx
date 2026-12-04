@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { catalog } from "./catalog";
 import { usePreferences } from "./preferences";
 import { ConfirmDelete } from "./confirm-delete";
+import { FormattedInput, FormattedText } from "./formatted-text";
 
 export type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Profile = {handle: string; displayName: string; bio: string; location: string; discoverable: boolean};
@@ -97,7 +98,7 @@ export function ProfileEditor({request, images, onImageChange}: {
         <Input maxLength={24} autoComplete="off" />
       </Form.Item>
       <Form.Item name="location" label={t("地区（选填）")}><Input maxLength={80} /></Form.Item>
-      <Form.Item name="bio" label={t("个人简介（选填）")}><Input.TextArea rows={3} maxLength={500} /></Form.Item>
+      <Form.Item name="bio" label={t("个人简介（选填）")}><FormattedInput rows={3} maxLength={500} storedCharacters={500} /></Form.Item>
       <Form.Item name="discoverable" valuePropName="checked"
         extra={t("开启后，个人资料、头像和壁纸会展示在公开主页，用户也能搜索到你。登录邮箱保持私密，已公开的记录也会显示在主页。")}>
         <Checkbox>{t("开启公开主页和用户搜索")}</Checkbox>
@@ -132,7 +133,7 @@ export function PeopleSearch({request}: {request: Request}) {
     {error && <Alert type="error" showIcon message={t(error)} />}
     {results?.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("没有找到公开资料")} />}
     {results?.map(person => <article className="entry" key={person.handle}>
-      <div><strong>{person.displayName}</strong><div className="metadata">@{person.handle}{person.location && <span>{person.location}</span>}</div>{person.bio && <p>{person.bio}</p>}</div>
+      <div><strong>{person.displayName}</strong><div className="metadata">@{person.handle}{person.location && <span>{person.location}</span>}</div>{person.bio && <p className="record-body"><FormattedText value={person.bio} /></p>}</div>
       <Button href={spacePath(person.handle)} target="_blank" rel="noreferrer">{t("查看空间")}</Button>
     </article>)}
   </Card>;
@@ -160,12 +161,12 @@ export function PublicSpace({request, handle}: {request: Request; handle: string
         <div className="page-heading">
           <h1>{feed.profile.displayName}</h1>
           <div className="metadata">@{feed.profile.handle}{feed.profile.location && <span>{feed.profile.location}</span>}</div>
-          {feed.profile.bio && <p className="record-body">{feed.profile.bio}</p>}
+          {feed.profile.bio && <p className="record-body"><FormattedText value={feed.profile.bio} /></p>}
         </div>
         <Card title={t("公开记录")}>
           {feed.records.length ? feed.records.map((record, index) => <article className="entry" key={index}>
             <div><strong>{record.title}</strong><div className="metadata"><Tag>{t(catalog[record.kind]?.label ?? "记录")}</Tag>{record.date}</div>
-            {record.body && <p>{record.body}</p>}</div>
+            {record.body && <p className="record-body"><FormattedText value={record.body} /></p>}</div>
           </article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无公开记录")} />}
         </Card>
       </>}

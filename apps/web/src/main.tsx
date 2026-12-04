@@ -1,6 +1,8 @@
 import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
 import { ConfirmDelete } from "./confirm-delete";
 import { ReviewSections, reviewSections } from "./planning-review";
+import { FormattedInput, FormattedText, plainText } from "./formatted-text";
+import { SortableCards } from "./sortable-cards";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
@@ -248,7 +250,7 @@ function App() {
 
   const today = zonedDate(timezone);
   const group = groups.find(group => group.id === page) ?? groups[0];
-  const matches = entries.filter(entry => [entry.title, entry.body, ...Object.values(entry.properties)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+  const matches = entries.filter(entry => [entry.title, entry.body, ...Object.values(entry.properties)].some(value => plainText(value).toLowerCase().includes(search.trim().toLowerCase())));
   const todayEntries = entries.filter(entry => entry.date === today);
   const taskEntries = entries.filter(entry => entry.kind === "task" ? entry.date === today : entry.kind === "event" && occursOn(entry, today, timezone));
   const todayTasks = taskEntries.filter(entry => entry.kind === "task").sort((a, b) =>
@@ -323,7 +325,7 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "learning" | "climbing" | "review" = "list") {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "learning" | "climbing" | "review" = "list", collection = kind) {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
     const calendarCards = layout === "event";
     const goalCards = layout === "goal";
@@ -331,7 +333,9 @@ function App() {
     const reviewCards = layout === "review";
     const cards = layout !== "list";
     const climbingCards = layout === "climbing";
-    return <div className={climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
+    const scope = JSON.stringify([user, page, collection]);
+    const listClass = climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : calendarCards || goalCards || taskCards ? "schedule-grid planning-records" : cards ? "schedule-grid" : "entry-list";
+    return <SortableCards key={scope} scope={scope} items={items} className={listClass} render={(entry, handle) => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
       const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
       const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
@@ -342,7 +346,7 @@ function App() {
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
       const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
       const gradeTotal = entry.kind === "climb_session" ? gradedSendTotal(entry) : null;
-      return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
+      return <article className={cards ? "entry schedule-card " + cardStyle : "entry"}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
           <span className="schedule-badge">{t(tone === "current" ? "今天" : tone === "past" ? "已过去" : "未来")}</span>
@@ -365,7 +369,7 @@ function App() {
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
-        {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={entry.body} /> : <p>{entry.body}</p>)}
+        {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={plainText(entry.body)} /> : <p className="record-body"><FormattedText value={entry.body} /></p>)}
         {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
         {gradeTotal !== null && <div className="metadata">{t("完攀总数")} · {gradeTotal}</div>}
         {goalCards && <div className="goal-progress">
@@ -388,6 +392,7 @@ function App() {
         {entry.id && supportsClimbMedia(entry.kind) && <ClimbMedia id={entry.id} files={entry.climbAttachments} refresh={refresh} />}
       </div>
       <Space wrap className={cards ? "schedule-card-actions" : undefined}>
+        {handle}
         {attachmentsEnabled && !supportsClimbMedia(entry.kind) && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -429,10 +434,10 @@ function App() {
         <ConfirmDelete title="移到回收站？" description={entry.title} onConfirm={() => action(async () => { await request("/records/" + entry.id, "DELETE"); await refresh(); })}><Button size="small" danger>{t("删除")}</Button></ConfirmDelete>
       </Space>
     </article>;
-    })}</div>;
+    }} />;
   }
 
-  function renderLearningGroups(items: Entry[]) {
+  function renderLearningGroups(items: Entry[], groupType = kind) {
     if (!items.length) return renderEntries(items);
     const groups = new Map<string, {label: string; entries: Entry[]}>();
     for (const entry of items) {
@@ -447,11 +452,11 @@ function App() {
     return <div className="learning-groups">{sorted.map(([key, group]) => kind === "note" || kind === "card" ?
       <details key={key} open className={kind === "note" ? "learning-group note-group" : "learning-group review-group"}>
         <summary><span>{group.label}</span> <Tag>{group.entries.length}</Tag></summary>
-        {renderEntries(group.entries, kind === "note" ? "learning" : "list")}
+        {renderEntries(group.entries, "learning", JSON.stringify([groupType, key]))}
       </details> :
       <section key={key} className="learning-group resource-group">
         <h3>{group.label} <Tag>{group.entries.length}</Tag></h3>
-        {renderEntries(group.entries, kind === "resource" ? "learning" : "list")}
+        {renderEntries(group.entries, "learning", JSON.stringify([groupType, key]))}
       </section>)}</div>;
   }
 
@@ -463,7 +468,7 @@ function App() {
     ];
     return <div className="review-types">{types.map(type => <section key={type.label} className="review-type">
       <h3>{t(type.label)} <Tag>{type.entries.length}</Tag></h3>
-      {renderLearningGroups(type.entries)}
+      {renderLearningGroups(type.entries, type.label)}
     </section>)}</div>;
   }
 
@@ -498,17 +503,17 @@ function App() {
       <header className="toolbar"><Input.Search allowClear aria-label={t("搜索记录")} placeholder={t("搜索记录")} value={search} onChange={event => setSearch(event.target.value)} />
         <Button type="primary" onClick={() => openEditor(group.kinds.length ? kind : "task")}>{t("＋ 新建")}</Button></header>
       {error && <Alert showIcon type="error" message={t(error)} action={<Button onClick={() => void action(refresh)}>{t("重试")}</Button>} />}
-      {search.trim() ? <Card title={t("搜索结果")}>{renderEntries(matches)}</Card> : <>
+      {search.trim() ? <Card title={t("搜索结果")}>{renderEntries(matches, "list", "search")}</Card> : <>
         <div className="page-heading"><h1>{t(group.label)}</h1>{page === "today" && <p>{new Intl.DateTimeFormat(language, { dateStyle: "full", timeZone: timezone }).format(new Date())}</p>}</div>
         {page === "today" && <div className="stats">{stats.map(stat => <Card key={stat.label} className="stat"><span>{stat.label}</span><div>{stat.value}<small>{stat.note}</small></div></Card>)}</div>}
-        {page === "today" && overdueTasks.length > 0 && <Card className="attention" title={t("逾期任务")}>{renderEntries(overdueTasks)}</Card>}
+        {page === "today" && overdueTasks.length > 0 && <Card className="attention" title={t("逾期任务")}>{renderEntries(overdueTasks, "list", "overdue-tasks")}</Card>}
         {page === "today" && <div className="today-grid">
-          <Card className="today-agenda" title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents)}</Card>
-          <Card className="today-tasks" title={`${t("今日任务")} (${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length})`} extra={<Button onClick={() => openEditor("task")}>{t("添加任务")}</Button>}>{renderEntries(todayTasks)}</Card>
-          <Card title={t("到期复习")}>{renderEntries(dueCards)}</Card>
+          <Card className="today-agenda" title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents, "list", "events")}</Card>
+          <Card className="today-tasks" title={`${t("今日任务")} (${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length})`} extra={<Button onClick={() => openEditor("task")}>{t("添加任务")}</Button>}>{renderEntries(todayTasks, "list", "tasks")}</Card>
+          <Card title={t("到期复习")}>{renderEntries(dueCards, "list", "due-cards")}</Card>
           <Card title={t("快速记录")}><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{t(catalog[type].label)}</Button>)}</div></Card>
         </div>}
-        {page === "reports" && <Reports entries={entries} onReview={openReview} onOpen={entry => setDetailId(entry.id)} />}
+        {page === "reports" && <Reports entries={entries} reviewOrderScope={JSON.stringify([user, "planning", "review"])} onReview={openReview} onOpen={entry => setDetailId(entry.id)} />}
         {group.kinds.length > 0 && <Card>
           {page === "wardrobe" && <Tabs activeKey={wardrobeTabs[0]} onChange={setKind} items={[{key: "garment", label: t("穿搭")}, {key: "beauty_product", label: t("美妆")}]} />}
           <Tabs activeKey={kind} onChange={setKind} items={(page === "wardrobe" ? wardrobeTabs : group.kinds).map(type => ({key: type, label: t(catalog[type].label)}))} />
@@ -579,7 +584,7 @@ function App() {
     <Modal title={detail?.title} open={!!detail} onCancel={() => setDetailId(undefined)} footer={null}>
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
-        {detail.kind === "review" ? <ReviewSections entry={detail} /> : detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={detail.body} /> : <p className="record-body">{detail.body}</p>)}
+        {detail.kind === "review" ? <ReviewSections entry={detail} /> : detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={plainText(detail.body)} /> : <p className="record-body"><FormattedText value={detail.body} /></p>)}
         {detail.kind === "climb_session" && <GradeCountTags value={detail.properties.routesByGrade} />}
         {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
         <Space wrap className="actions">
@@ -664,7 +669,7 @@ function App() {
                 <Select allowClear placeholder={t("普通文本")} options={[{value: "vocabulary", label: t("单词卡模板")}]} />
               </Form.Item>}
               <Form.Item name="body" label={t("内容")}>
-                {table ? <VocabularyTable /> : <Input.TextArea rows={4} maxLength={15000} />}
+                {table ? <VocabularyTable /> : <FormattedInput />}
               </Form.Item>
             </>;
           }}
@@ -672,9 +677,9 @@ function App() {
           before.properties?.period !== after.properties?.period}>
           {({getFieldValue}) => reviewSections(getFieldValue(["properties", "period"])).map(({key, label}) =>
             <Form.Item key={key} name={key === "body" ? "body" : ["properties", key]} label={t(label)}>
-              <Input.TextArea rows={3} maxLength={key === "body" ? 15000 : 2000} />
+              <FormattedInput rows={3} maxLength={key === "body" ? 15000 : 2000} />
             </Form.Item>)}
-        </Form.Item> : <Form.Item name="body" label={t("内容")}><Input.TextArea rows={4} maxLength={15000} /></Form.Item>}
+        </Form.Item> : <Form.Item name="body" label={t("内容")}><FormattedInput /></Form.Item>}
         <Form.Item name={["properties", "visibility"]} label={t("记录可见性")}
           getValueProps={(value?: string) => ({value: value === "public" ? "public" : "private"})}
           extra={t("公开后，开启公开主页时，任何访客都能看到这条记录的标题、日期和正文。关联记录、附件和其他字段保持私密。")}>

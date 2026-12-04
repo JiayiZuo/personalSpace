@@ -92,6 +92,8 @@ const rows = `
 记录|記錄|Entry|Entrée|記録
 编辑|編輯|Edit|Modifier|編集
 删除|刪除|Delete|Supprimer|削除
+调整卡片顺序|調整卡片順序|Reorder card|Réordonner la carte|カードを並べ替える
+拖动排序，也可使用方向键|拖曳排序，也可使用方向鍵|Drag to reorder or use the arrow keys|Faites glisser ou utilisez les touches fléchées|ドラッグまたは矢印キーで並べ替え
 恢复|還原|Restore|Restaurer|復元
 完成|完成|Done|Terminer|完了
 移到回收站？|移到資源回收筒？|Move to trash?|Mettre à la corbeille ?|ごみ箱に移しますか？
@@ -326,6 +328,14 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 例如：攀岩、日语学习|例如：攀岩、日語學習|e.g. climbing or Japanese study|p. ex. escalade ou étude du japonais|例：クライミング、日本語学習
 未分类|未分類|Uncategorized|Sans catégorie|未分類
 颜色|顏色|Color|Couleur|色
+加粗|粗體|Bold|Gras|太字
+斜体|斜體|Italic|Italique|斜体
+高亮颜色|醒目提示色彩|Highlight color|Couleur du surlignage|ハイライトの色
+应用高亮|套用醒目提示|Apply highlight|Appliquer le surlignage|ハイライトを適用
+清除格式|清除格式|Clear formatting|Effacer la mise en forme|書式をクリア
+格式预览|格式預覽|Formatting preview|Aperçu de la mise en forme|書式のプレビュー
+请先选中文字。|請先選取文字。|Select some text first.|Sélectionnez d’abord du texte.|先にテキストを選択してください。
+内容太长，请缩短文字或减少格式。|內容太長，請縮短文字或減少格式。|Shorten the text or reduce its formatting.|Raccourcissez le texte ou réduisez la mise en forme.|テキストを短くするか、書式を減らしてください。
 季节|季節|Season|Saison|季節
 价格（元）|價格（元）|Price (CNY)|Prix (CNY)|価格（元）
 单品|單品|Items|Articles|アイテム

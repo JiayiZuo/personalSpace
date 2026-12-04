@@ -1,5 +1,6 @@
 import { Button, Input } from "antd";
 import { ConfirmDelete } from "./confirm-delete";
+import { plainText } from "./formatted-text";
 import { usePreferences } from "./preferences";
 
 const columns = ["日语", "罗马音", "意思"] as const;
@@ -14,7 +15,7 @@ function readRows(value: string): Row[] {
 
 export function VocabularyTable({value = "", onChange}: {value?: string; onChange?: (value: string) => void}) {
   const {t} = usePreferences();
-  const rows = readRows(value);
+  const rows = readRows(plainText(value));
   const visible = onChange ? rows : rows.filter(row => row.some(value => value.trim()));
   function update(next: Row[]) {
     onChange?.(next.map(row => row.join("\t")).join("\n"));

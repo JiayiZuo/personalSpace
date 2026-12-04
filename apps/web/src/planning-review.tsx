@@ -1,5 +1,6 @@
 import type { Entry } from "./activity";
 import { usePreferences } from "./preferences";
+import { FormattedText, plainText } from "./formatted-text";
 
 export function reviewSections(period?: string) {
   const weekly = !period || period === "周";
@@ -18,7 +19,7 @@ export function ReviewSections({entry}: {entry: Entry}) {
       const value = key === "body" ? entry.body : entry.properties[key];
       return <section key={key}>
         <h4>{t(label)}</h4>
-        <p className={value?.trim() ? "record-body" : "metadata"}>{value?.trim() ? value : t("未填写")}</p>
+        {value && plainText(value).trim() ? <p className="record-body"><FormattedText value={value} /></p> : <p className="metadata">{t("未填写")}</p>}
       </section>;
     })}
   </div>;

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { weekRange, weekSummary, type Entry } from "./activity";
 import { usePreferences } from "./preferences";
 import { ReviewSections } from "./planning-review";
+import { SortableCards } from "./sortable-cards";
 import { calendarDate, zonedDate } from "./timezone";
 
 const periods = ["日", "周", "月", "季度", "年"] as const;
@@ -20,7 +21,7 @@ export function currentRange(period: Period, today = new Date()) {
   return [asDate(start), asDate(today)] as const;
 }
 
-export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onReview: (date: string, existing?: Entry) => void; onOpen: (entry: Entry) => void}) {
+export function Reports({ entries, reviewOrderScope, onReview, onOpen }: {entries: Entry[]; reviewOrderScope: string; onReview: (date: string, existing?: Entry) => void; onOpen: (entry: Entry) => void}) {
   const {preferences, t} = usePreferences();
   const anchor = calendarDate(zonedDate(preferences.timezone));
   const [period, setPeriod] = useState<Period>("周");
@@ -45,10 +46,10 @@ export function Reports({ entries, onReview, onOpen }: {entries: Entry[]; onRevi
         </div>)}
       </Card>
       <Card title={t("周复盘")} extra={!notes.length && <Button onClick={() => onReview(from)}>{t("写复盘")}</Button>}>
-        {notes.length ? notes.map(note => <article key={note.id} className="entry schedule-card goal-card">
-          <div className="schedule-card-header"><strong>{note.title}</strong><Button size="small" onClick={() => onReview(from, note)}>{t("编辑复盘")}</Button></div>
+        {notes.length ? <SortableCards scope={reviewOrderScope} className="schedule-grid" items={notes} render={(note, handle) => <article className="entry schedule-card goal-card">
+          <div className="schedule-card-header"><strong>{note.title}</strong><Space>{handle}<Button size="small" onClick={() => onReview(from, note)}>{t("编辑复盘")}</Button></Space></div>
           <ReviewSections entry={note} />
-        </article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("这一周还没有手写复盘")} />}
+        </article>} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("这一周还没有手写复盘")} />}
       </Card>
     </div>;
   }

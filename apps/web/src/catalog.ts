@@ -33,7 +33,7 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
 
 export const groups = [
   { id: "today", label: "今日", icon: "◷", kinds: [] },
-  { id: "planning", label: "规划与日程", icon: "▦", kinds: ["goal", "event", "task", "habit", "review"] },
+  { id: "planning", label: "规划与日程", icon: "▦", kinds: ["goal", "event", "task", "review", "habit"] },
   { id: "climbing", label: "攀岩", icon: "△", kinds: ["climb_session", "climb_plan", "climb_route", "climb_attempt"] },
   { id: "learning", label: "学习", icon: "◇", kinds: ["project", "skill", "resource", "note", "study", "card"] },
   { id: "journal", label: "灵感日记", icon: "✧", kinds: ["inspiration", "journal"] },
