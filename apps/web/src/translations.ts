@@ -17,9 +17,9 @@ const rows = `
 线路数须为非负整数，完攀线路数不能超过尝试线路数|路線數須為非負整數，完攀路線數不得超過嘗試路線數|Enter non-negative whole numbers. Sends cannot exceed routes attempted.|Saisissez des entiers positifs ou nuls. Les réussites ne peuvent pas dépasser les voies essayées.|0以上の整数を入力してください。完登数は試したルート数以下にしてください。
 训练日志完攀统计|訓練日誌完攀統計|Session send totals|Réussites par séance|練習ログの完登集計
 记录覆盖|記錄涵蓋|Sessions logged|Séances renseignées|記録済み練習
-补填尝试线路数即可计算完攀率|補填嘗試路線數即可計算完攀率|Add routes attempted to calculate a send rate|Renseignez les voies essayées pour calculer le taux de réussite|試したルート数を入力すると完登率を計算できます
+补填尝试线路数即可计算完攀率|補填嘗試路線數即可計算完攀率|Log attempted totals or route results to calculate send rate|Renseignez le total des voies essayées ou leurs résultats pour calculer le taux|試したルート数または結果を記録すると完登率を計算できます
 暂无训练日志完攀数量|暫無訓練日誌完攀數量|No session send counts yet|Aucun nombre de réussites renseigné|完登数の記録がありません
-只用训练日志的数量计算；两项都填且尝试数大于零的训练才计入完攀率。|僅依訓練日誌數量計算。兩項皆填且嘗試數大於零的訓練才計入完攀率。|Only session counts are used. Send rate includes sessions with both counts and at least one route attempted.|Seuls les totaux des séances sont pris en compte. Le taux utilise les séances avec les deux nombres et au moins une voie essayée.|練習ログの件数のみ使用します。両方の数値があり、試したルートが1本以上の練習を完登率に含めます。
+同日同项目合并统计。已填尝试总数的训练优先用总数；其余用完攀数加未完成线路估算。|同日同項目合併統計。已填嘗試總數的訓練優先用總數，其餘用完攀數加未完成路線估算。|Results are grouped by day and discipline. Entered attempt totals take precedence; otherwise, estimates combine sends and unfinished routes.|Les résultats sont regroupés par jour et par discipline. Les totaux saisis priment. Sinon, le calcul combine réussites et voies non terminées.|日付・種目ごとに集計します。試した総数が入力済みなら優先し、なければ完登数と未完登ルートから推計します。
 训练时长|訓練時長|Duration|Durée|練習時間
 主观训练负荷|主觀訓練負荷|Session-RPE load|Charge sRPE|主観的トレーニング負荷
 本周尚未结束|本週尚未結束|Current week in progress|Semaine en cours|今週は集計中

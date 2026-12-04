@@ -18,6 +18,21 @@ test("session counts support send-only logs and do not double count detailed att
   assert.deepEqual([week.totalSent, week.ratedSent, week.ratedTried, week.countedSessions], [7, 4, 8, 3]);
 });
 
+test("daily aggregate combines six logged sends and two unfinished routes, without counting repeated attempts twice", () => {
+  const date = "2026-12-02";
+  const logs = [
+    entry("climb_session", "log", date, {discipline:"抱石", routesSent:"6"}),
+    entry("climb_attempt", "one", date, {discipline:"抱石", route:"A", result:"未完成"}),
+    entry("climb_attempt", "repeat", date, {discipline:"抱石", route:"A", result:"未完成", tries:"4"}),
+    entry("climb_attempt", "two", date, {discipline:"抱石", route:"B", result:"未完成"}),
+    entry("climb_attempt", "before", "2026-12-01", {discipline:"抱石", route:"C", result:"未完成"}),
+  ];
+  const [week] = climbingWeeks(logs.slice(0, -1), "抱石", 1, date, new Date(2026, 11, 2));
+  assert.deepEqual([week.ratedSent, week.ratedTried, week.ratedSent / week.ratedTried], [6, 8, 0.75]);
+  const [full] = climbingWeeks(logs, "抱石", 1, date, new Date(2026, 11, 2));
+  assert.deepEqual([full.ratedSent, full.ratedTried], [6, 9]);
+});
+
 test("weekly load ignores missing or out-of-scale RPE and keeps true zero", () => {
   const records = [
     entry("climb_session", "complete", "2026-12-01", {discipline: "抱石", minutes: "60", rpe: "7"}),

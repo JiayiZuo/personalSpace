@@ -84,6 +84,75 @@ function measuredNumber(value: string | undefined, min: number, max = Infinity) 
   return Number.isFinite(number) && number >= min && number <= max ? number : null;
 }
 
+function routeCount(value: string | undefined) {
+  const number = measuredNumber(value, 0, 2147483647);
+  return number !== null && Number.isInteger(number) ? number : null;
+}
+
+function dailySendCounts(entries: Entry[]) {
+  const days = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    const day = days.get(entry.date) ?? [];
+    day.push(entry);
+    days.set(entry.date, day);
+  }
+  let totalSent = 0, ratedSent = 0, ratedTried = 0, countedSessions = 0;
+  for (const day of days.values()) {
+    let loggedSent = 0, explicitSent = 0, explicitTried = 0;
+    let hasLoggedSent = false;
+    const withoutDenominator = new Map<string, number>();
+    for (const entry of day.filter(entry => entry.kind === "climb_session")) {
+      const sent = routeCount(entry.properties.routesSent);
+      const tried = routeCount(entry.properties.routesTried);
+      if (sent === null) continue;
+      hasLoggedSent = true;
+      countedSessions++;
+      loggedSent += sent;
+      if (tried !== null && tried > 0 && sent <= tried) {
+        explicitSent += sent;
+        explicitTried += tried;
+      } else if (tried === null) {
+        if (entry.id) withoutDenominator.set(entry.id, sent);
+      }
+    }
+
+    const routes = new Map<string, {sent: boolean; usable: boolean}>();
+    const inferredSessions = new Set<string>();
+    for (const [index, entry] of day.entries()) {
+      if (entry.kind !== "climb_attempt") continue;
+      const {result, route, session} = entry.properties;
+      if (!["首攀", "完攀", "未完成"].includes(result)) continue;
+      const key = route ? "route:" + route : "entry:" + index;
+      const state = routes.get(key) ?? {sent: false, usable: false};
+      state.sent ||= result !== "未完成";
+      state.usable ||= explicitTried === 0 || withoutDenominator.has(session);
+      if (withoutDenominator.has(session)) inferredSessions.add(session);
+      routes.set(key, state);
+    }
+    const outcomes = [...routes.values()].filter(route => route.usable);
+    const detailSent = outcomes.filter(route => route.sent).length;
+    const failures = outcomes.length - detailSent;
+    if (explicitTried > 0) {
+      totalSent += loggedSent;
+      ratedSent += explicitSent;
+      ratedTried += explicitTried;
+      if (inferredSessions.size > 0) {
+        const inferredSent = [...inferredSessions].reduce((sum, id) => sum + (withoutDenominator.get(id) ?? 0), 0);
+        ratedSent += inferredSent;
+        ratedTried += inferredSent + failures;
+      }
+    } else {
+      const sent = hasLoggedSent ? loggedSent : detailSent;
+      totalSent += sent;
+      if (outcomes.length > 0) {
+        ratedSent += sent;
+        ratedTried += sent + failures;
+      }
+    }
+  }
+  return {totalSent, ratedSent, ratedTried, countedSessions};
+}
+
 export function climbingWeeks(entries: Entry[], discipline: string, weeks: number, today: string, anchor: Date) {
   const relevant = entries.filter(entry => entry.properties.discipline === discipline && entry.date <= today);
   return Array.from({length: weeks}, (_, index) => {
@@ -97,23 +166,9 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
     let load = 0;
     let bestGrade: string | null = null;
     let bestRank = -Infinity;
-    let totalSent = 0;
-    let ratedSent = 0;
-    let ratedTried = 0;
-    let countedSessions = 0;
     for (const entry of records) {
       if (entry.kind === "climb_session") {
         sessions++;
-        const sent = measuredNumber(entry.properties.routesSent, 0, 2147483647);
-        const tried = measuredNumber(entry.properties.routesTried, 0, 2147483647);
-        if (sent !== null && Number.isInteger(sent)) {
-          totalSent += sent;
-          countedSessions++;
-          if (tried !== null && Number.isInteger(tried) && tried > 0 && sent <= tried) {
-            ratedSent += sent;
-            ratedTried += tried;
-          }
-        }
         const duration = measuredNumber(entry.properties.minutes, 0);
         if (duration === null || duration === 0) continue;
         durationCount++;
@@ -131,6 +186,6 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
         }
       }
     }
-    return {from, to, partial: index === weeks - 1, sessions, durationCount, minutes, loadCount, load, bestGrade, bestRank, totalSent, ratedSent, ratedTried, countedSessions};
+    return {from, to, partial: index === weeks - 1, sessions, durationCount, minutes, loadCount, load, bestGrade, bestRank, ...dailySendCounts(records)};
   });
 }

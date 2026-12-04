@@ -87,10 +87,10 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
       <p className="chart-note">{t("完攀线路数 ÷ 有结果的记录线路数。样本越少，比例波动越大。")}</p>
     </Card>
     <Card title={t("训练日志完攀统计")} className="climbing-chart-card">
-      {counts.covered ? <>
+      {counts.covered || counts.tried ? <>
         <div className="metadata">
           <span>{t("完攀线路数")} <strong>{number.format(counts.sent)}</strong></span>
-          <span>{t("记录覆盖")} {counts.covered}/{totalSessions}</span>
+          {totalSessions > 0 && <span>{t("记录覆盖")} {counts.covered}/{totalSessions}</span>}
           {counts.tried > 0 && <span>{t("完攀率")} <strong>{ratio.format(counts.ratedSent / counts.tried)}</strong> ({counts.ratedSent}/{counts.tried})</span>}
         </div>
         {counts.tried > 0 ? <ul className="trend-bars" aria-label={t("完攀率")}>
@@ -101,7 +101,7 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
           </li>)}
         </ul> : <p className="chart-note">{t("补填尝试线路数即可计算完攀率")}</p>}
       </> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无训练日志完攀数量")} />}
-      <p className="chart-note">{t("只用训练日志的数量计算；两项都填且尝试数大于零的训练才计入完攀率。")}</p>
+      <p className="chart-note">{t("同日同项目合并统计。已填尝试总数的训练优先用总数；其余用完攀数加未完成线路估算。")}</p>
     </Card>
     <Card title={t("待攻克线路")}>
       {projects.length ? projects.map(line => <div className="entry" key={line.key}>
