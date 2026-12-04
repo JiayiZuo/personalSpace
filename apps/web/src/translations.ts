@@ -7,6 +7,7 @@ const rows = `
 未来|未來|Upcoming|À venir|今後
 规划与日程|規劃與行程|Planning and calendar|Planification et agenda|計画と予定
 攀岩|攀岩|Climbing|Escalade|クライミング
+攀岩趋势|攀岩趨勢|Climbing trends|Tendances d’escalade|クライミングの推移
 学习|學習|Learning|Apprentissage|学習
 灵感日记|靈感日記|Ideas and journal|Idées et journal|アイデアと日記
 穿搭与美妆|穿搭與美妝|Style and beauty|Style et beauté|コーデと美容

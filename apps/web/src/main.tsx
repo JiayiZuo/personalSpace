@@ -319,13 +319,14 @@ function App() {
     finally { setScheduling(undefined); }
   }
 
-  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "note" = "list") {
+  function renderEntries(items: Entry[], layout: "list" | "event" | "goal" | "task" | "note" | "climbing" = "list") {
     if (items.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />;
     const calendarCards = layout === "event";
     const goalCards = layout === "goal";
     const taskCards = layout === "task";
     const cards = layout !== "list";
-    return <div className={cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
+    const climbingCards = layout === "climbing";
+    return <div className={climbingCards ? "schedule-grid climbing-records" : cards ? "schedule-grid" : "entry-list"}>{items.map(entry => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
       const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
       const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
@@ -334,7 +335,7 @@ function App() {
       const progress = Number.isFinite(numericProgress) ? Math.min(100, Math.max(0, numericProgress)) : null;
       const taskStatus = entry.properties.status || "待开始";
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
-      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : layout === "note" ? "note-card" : "goal-card";
+      const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "note" ? "note-card" : "goal-card";
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"} key={entry.id}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -351,6 +352,10 @@ function App() {
         </div>}
         {layout === "note" && entry.date && <div className="schedule-card-header">
           <time dateTime={entry.date}>{entry.date}</time>
+        </div>}
+        {climbingCards && <div className="schedule-card-header">
+          <span className="schedule-badge">{t(catalog[entry.kind].label)}</span>
+          {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
@@ -479,16 +484,15 @@ function App() {
         {page === "today" && overdueTasks.length > 0 && <Card className="attention" title={t("逾期任务")}>{renderEntries(overdueTasks)}</Card>}
         {page === "today" && <div className="today-grid">
           <div className="dashboard-stack">
-            <Card title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents)}</Card>
+            <Card className="today-agenda" title={t("今日日程")} extra={<Button onClick={() => openEditor("event")}>{t("添加日程")}</Button>}>{renderEntries(todayEvents)}</Card>
             <Card title={`${t("今日任务")} (${todayTasks.filter(task => task.properties.status === "已完成").length}/${todayTasks.length})`} extra={<Button onClick={() => openEditor("task")}>{t("添加任务")}</Button>}>{renderEntries(todayTasks)}</Card>
           </div>
           <div className="dashboard-stack">
-            <Card title={t("快速记录")}><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{t(catalog[type].label)}</Button>)}</div></Card>
             <Card title={t("到期复习")}>{renderEntries(dueCards)}</Card>
+            <Card title={t("快速记录")}><div className="quick">{["inspiration", "journal", "climb_session", "study"].map(type => <Button key={type} onClick={() => openEditor(type)}>{t(catalog[type].label)}</Button>)}</div></Card>
           </div>
         </div>}
         {page === "reports" && <Reports entries={entries} onReview={openReview} onOpen={entry => setDetailId(entry.id)} />}
-        {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {group.kinds.length > 0 && <Card>
           {page === "wardrobe" && <Tabs activeKey={wardrobeTabs[0]} onChange={setKind} items={[{key: "garment", label: t("穿搭")}, {key: "beauty_product", label: t("美妆")}]} />}
           <Tabs activeKey={kind} onChange={setKind} items={(page === "wardrobe" ? wardrobeTabs : group.kinds).map(type => ({key: type, label: t(catalog[type].label)}))} />
@@ -508,8 +512,9 @@ function App() {
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
           {page === "learning" && learningCategoryKinds.has(kind)
             ? renderLearningGroups(visibleEntries)
-            : renderEntries(visibleEntries, kind === "event" || kind === "goal" || kind === "task" ? kind : "list")}
+            : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "event" || kind === "goal" || kind === "task" ? kind : "list")}
         </Card>}
+        {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {page === "people" && <PeopleSearch request={request} />}
         {page === "profile" && <div className="profile-page dashboard-stack"><ThemePicker save={savePreferences} /><ProfileEditor request={request} images={profileImages}
           onImageChange={(slot, present) => setProfileImages(current => ({

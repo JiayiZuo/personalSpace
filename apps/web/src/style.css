@@ -27,6 +27,9 @@ p{line-height:1.6}
 .stat .ant-card-body>div{font-size:2rem;font-weight:750;margin-top:8px}
 .stat small{font-size:.875rem;font-weight:500;margin-left:8px}
 .today-grid,.settings-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}
+.today-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.today-grid>.dashboard-stack{min-width:0}
+.today-agenda .entry{flex-direction:column}
 .report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
 .attention{margin-bottom:16px}
 .dashboard-stack{display:grid;gap:16px;align-content:start}
@@ -63,6 +66,12 @@ p{line-height:1.6}
 .schedule-current{--schedule-bg:var(--theme-soft,#eee7fb);--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
 .schedule-future{--schedule-bg:#eaf6f2;--schedule-border:#c6e2d9;--schedule-accent:#27735d;--schedule-ink:#205844}
 .goal-card,.note-card{--schedule-bg:var(--theme-background,#f7f5fc);--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
+.climbing-record{--schedule-bg:#fff;--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
+.climbing-records{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.climbing-trends{margin-block:24px}
+.climbing-trends-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.climbing-trends-heading h2{font-size:1.25rem;margin:0}
+.climbing-trends-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:stretch}
 .task-done{--schedule-bg:#eaf6ef;--schedule-border:#c7e4d1;--schedule-accent:#387c56;--schedule-ink:#24573b}
 .task-pending{--schedule-bg:#f4f5f7;--schedule-border:#d9dee7;--schedule-accent:#718096;--schedule-ink:#414c5b}
 .task-active{--schedule-bg:#eaf3ff;--schedule-border:#c8dbf5;--schedule-accent:#427cb9;--schedule-ink:#244f7d}

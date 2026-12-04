@@ -17,8 +17,13 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
     return {start, count: summary.training.length, minutes: summary.trainingMinutes};
   });
   const {grades, projects} = climbingSummary(entries, discipline, from, today);
-  return <div className="report-grid">
-    <Card title={t("近四周训练")} extra={<Segmented options={([{value: "抱石", label: t("抱石")}, {value: "难度", label: t("难度")}] as const).map(option => ({...option}))} value={discipline} onChange={setDiscipline} />}>
+  return <section className="climbing-trends" aria-label={t("攀岩趋势")}>
+    <div className="climbing-trends-heading">
+      <h2>{t("攀岩趋势")}</h2>
+      <Segmented aria-label={t("项目")} options={[{value: "抱石", label: t("抱石")}, {value: "难度", label: t("难度")}]} value={discipline} onChange={setDiscipline} />
+    </div>
+    <div className="climbing-trends-grid">
+    <Card title={t("近四周训练")}>
       {weeks.map(week => <div key={week.start} className="entry"><span>{week.start}</span><strong>{week.count} {t("次")} · {week.minutes} {t("分钟")}</strong></div>)}
     </Card>
     <Card title={t("各等级完攀率")}>
@@ -33,5 +38,6 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
         <strong>{line.tries} {t("次尝试")}</strong>
       </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("近期没有未完攀的线路")} />}
     </Card>
-  </div>;
+    </div>
+  </section>;
 }
