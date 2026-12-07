@@ -80,6 +80,19 @@ p{line-height:1.6}
 .goal-card,.learning-record{--schedule-bg:var(--theme-background,#f7f5fc);--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
 .climbing-record{--schedule-bg:#fff;--schedule-border:var(--theme-border,#e4dfee);--schedule-accent:var(--theme-primary,#6750a4);--schedule-ink:var(--theme-strong,#503688)}
 .climbing-records{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.climb-calendar .ant-picker-cell-inner{min-height:50px}
+.climb-calendar-marker{display:grid;place-items:center;width:26px;height:24px;margin:0 auto;padding:2px;border:0;border-radius:6px;background:var(--theme-soft,#eee7fb);color:var(--theme-strong,#503688);cursor:pointer}
+.climb-calendar-marker svg,.climb-folder-icon{width:20px;height:20px;flex:none}
+.climb-calendar-preview{display:grid;gap:8px;max-height:55vh;overflow:auto;width:min(300px,75vw)}
+.climb-preview-body{max-height:5.5em;overflow:auto}
+.climb-calendar-day{margin-block:14px}
+.climb-calendar-day>h3,.climb-folder section>h3{font-size:1rem;margin:0}
+.climb-folders{display:grid;gap:10px;margin-top:16px}
+.climb-folder{border:1px solid var(--theme-border,#e4dfee);border-radius:10px;background:var(--theme-background,#f7f5fc);overflow:hidden}
+.climb-folder summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 14px;cursor:pointer;color:var(--theme-strong,#503688);overflow-wrap:anywhere}
+.climb-folder summary::after{content:"›";font-size:1.25rem;margin-inline-start:auto}
+.climb-folder[open] summary::after{transform:rotate(90deg)}
+.climb-folder>section{border-top:1px solid var(--theme-border,#e4dfee);padding:12px 14px}
 .climbing-trends{margin-block:24px}
 .climbing-trends-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .climbing-trends-heading h2{font-size:1.25rem;margin:0}

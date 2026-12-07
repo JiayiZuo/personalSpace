@@ -84,6 +84,7 @@ var related = map[string]map[string]string{
 	"task":          {"goal": "goal", "source": "inspiration"},
 	"event":         {"goal": "goal", "task": "task"},
 	"climb_session": {"goal": "goal", "event": "event", "task": "task"},
+	"climb_route":   {"session": "climb_session"},
 	"climb_attempt": {"route": "climb_route", "session": "climb_session"},
 	"journal":       {"goal": "goal", "session": "climb_session", "study": "study", "inspirations": "inspiration"},
 	"inspiration":   {"journals": "journal"},

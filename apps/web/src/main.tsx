@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
+import { ClimbCalendar, ClimbFolders } from "./climb-records";
 import { ClimbMedia, supportsClimbMedia } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
 import { GradeCountsField, GradeCountTags } from "./grade-counts";
@@ -29,7 +30,7 @@ const linkedKinds: Record<string, string> = {
   "look.items": "garment", "makeup_look.items": "beauty_product",
   "task.source": "inspiration", "event.goal": "goal", "event.task": "task",
   "climb_session.goal": "goal", "climb_session.event": "event", "climb_session.task": "task",
-  "climb_attempt.route": "climb_route", "climb_attempt.session": "climb_session",
+  "climb_route.session": "climb_session", "climb_attempt.route": "climb_route", "climb_attempt.session": "climb_session",
   "study.goal": "goal", "study.event": "event", "study.task": "task",
   "journal.goal": "goal", "journal.session": "climb_session", "journal.study": "study",
   "journal.inspirations": "inspiration", "inspiration.journals": "journal",
@@ -304,9 +305,11 @@ function App() {
   }
 
   function logAttempt(source: Entry) {
+    const session = source.kind === "climb_session" ? source : entriesById.get(source.properties.session);
     openEditor("climb_attempt", {kind: "climb_attempt", title: source.kind === "climb_route" ? source.title : "",
-      date: source.kind === "climb_session" ? source.date : today, body: "", version: 0, properties: {
-        [source.kind === "climb_route" ? "route" : "session"]: source.id ?? "",
+      date: session?.date || today, body: "", version: 0, properties: {
+        route: source.kind === "climb_route" ? source.id ?? "" : "",
+        session: session?.id ?? "",
         discipline: source.properties.discipline ?? "", grade: source.properties.grade ?? "", tries: "1", result: "未完成",
       }});
   }
@@ -424,6 +427,10 @@ function App() {
           <Button size="small" onClick={() => logActivity(entry, "study")}>{t("记学习")}</Button>
         </>}
         {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>{t("记尝试")}</Button>}
+        {entry.kind === "climb_session" && <Button size="small" onClick={() => openEditor("climb_route", {
+          kind: "climb_route", title: "", body: "", date: entry.date || today, version: 0,
+          properties: {session: entry.id ?? "", venue: entry.properties.venue ?? "", discipline: entry.properties.discipline ?? ""},
+        })}>{t("记线路")}</Button>}
         {(entry.kind === "study" || entry.kind === "climb_session") && <Button size="small" onClick={() => openEditor("journal", {
           kind: "journal", title: entry.title, date: today, body: "", version: 0,
           properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
@@ -531,7 +538,11 @@ function App() {
             placeholder={t("全部周期")} value={goalPeriods} onChange={setGoalPeriods}
             options={["年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
-          {page === "learning" && kind === "card" ? renderReviewCardTypes(visibleEntries)
+          {page === "climbing" && kind === "climb_session"
+            ? <ClimbCalendar sessions={visibleEntries} today={today} render={(items, collection) => renderEntries(items, "climbing", collection)} />
+            : page === "climbing" && (kind === "climb_route" || kind === "climb_attempt")
+            ? <ClimbFolders entries={entries} kind={kind} render={(items, collection) => renderEntries(items, "climbing", collection)} />
+            : page === "learning" && kind === "card" ? renderReviewCardTypes(visibleEntries)
             : page === "learning" && learningCategoryKinds.has(kind) ? renderLearningGroups(visibleEntries)
             : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" || kind === "review" ? kind : "list")}
         </Card>}

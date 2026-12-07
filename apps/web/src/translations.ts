@@ -328,6 +328,10 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 例如：攀岩、日语学习|例如：攀岩、日語學習|e.g. climbing or Japanese study|p. ex. escalade ou étude du japonais|例：クライミング、日本語学習
 未分类|未分類|Uncategorized|Sans catégorie|未分類
 颜色|顏色|Color|Couleur|色
+查看训练日志|查看訓練日誌|View training logs|Voir les journaux d’entraînement|トレーニングログを見る
+未填写日期|未填寫日期|No date|Sans date|日付なし
+未关联训练场次|未關聯訓練場次|No linked training session|Aucune séance associée|セッション未設定
+记线路|記路線|Log route|Noter une voie|ルートを記録
 加粗|粗體|Bold|Gras|太字
 斜体|斜體|Italic|Italique|斜体
 高亮颜色|醒目提示色彩|Highlight color|Couleur du surlignage|ハイライトの色
