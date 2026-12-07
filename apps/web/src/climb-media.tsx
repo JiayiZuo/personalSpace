@@ -153,8 +153,11 @@ async function shrinkPhoto(file: File) {
 export function ClimbMedia({id, files = [], refresh}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>}) {
   const {t} = usePreferences();
   const [drawing, setDrawing] = useState(false);
+  const [previewId, setPreviewId] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const preview = files.find(file => file.id === previewId);
+  const previewURL = preview && endpoint + "/attachments/" + encodeURIComponent(preview.id);
   async function save(file: File) {
     setBusy(true); setError("");
     try {
@@ -175,6 +178,7 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
     try {
       const response = await fetch(endpoint + "/attachments/" + encodeURIComponent(file.id), {method: "DELETE"});
       if (!response.ok) throw new Error("移除图片失败");
+      setPreviewId(undefined);
       await refresh();
     } catch (err) { setError(t((err as Error).message)); }
     finally { setBusy(false); }
@@ -195,15 +199,34 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
       <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>
     </Space>
     {busy && <span className="metadata">{t("处理中…")}</span>}
-    {error && !drawing && <Alert showIcon type="error" message={error} />}
-    {files.length > 0 && <div className="climb-file-grid">{files.map(file => {
+    {error && !drawing && !preview && <Alert showIcon type="error" message={error} />}
+    {files.length > 0 && <details className="climb-attachments" open>
+      <summary>{t("附件")} <span className="metadata">({files.length})</span></summary>
+      <div className="climb-thumbnails">{files.map(file => {
       const url = endpoint + "/attachments/" + encodeURIComponent(file.id);
-      return <div className="climb-file" key={file.id}>
-        {file.mediaType.startsWith("image/") && <a href={url + "?preview=1"} target="_blank" rel="noreferrer"><img src={url + "?preview=1"} loading="lazy" alt={file.filename} /></a>}
-        <a href={url} download>{file.filename}</a>
-        <ConfirmDelete title="移除这个附件？" description={file.filename} onConfirm={() => remove(file)}><Button size="small" danger disabled={busy}>{t("移除")}</Button></ConfirmDelete>
-      </div>;
-    })}</div>}
+      return <button type="button" className="climb-thumbnail" key={file.id} title={file.filename} aria-label={file.filename}
+        onClick={() => {setError(""); setPreviewId(file.id);}}>
+        {file.mediaType.startsWith("image/")
+          ? <img src={url + "?preview=1"} loading="lazy" alt="" />
+          : <span aria-hidden="true">{file.filename.split(".").at(-1)?.slice(0, 5).toUpperCase()}</span>}
+      </button>;
+      })}</div>
+    </details>}
+    <Modal open={!!preview} title={preview?.filename} width={820} destroyOnHidden
+      onCancel={() => setPreviewId(undefined)} footer={preview && previewURL && <Space wrap>
+        <ConfirmDelete title="移除这个附件？" description={preview.filename} onConfirm={() => remove(preview)}>
+          <Button danger disabled={busy}>{t("移除")}</Button>
+        </ConfirmDelete>
+        <Button type="primary" href={previewURL} download>{t("下载附件")}</Button>
+      </Space>}>
+      {preview && previewURL && <>
+        {error && <Alert showIcon type="error" message={error} />}
+        {preview.mediaType.startsWith("image/") ? <img className="climb-attachment-image" src={previewURL + "?preview=1"} alt={preview.filename} />
+          : preview.mediaType === "application/pdf" ? <iframe className="climb-attachment-document" src={previewURL + "?preview=1"} title={preview.filename} />
+          : preview.mediaType.startsWith("text/plain") ? <iframe className="climb-attachment-document" sandbox="" src={previewURL + "?preview=1"} title={preview.filename} />
+          : <p>{t("请下载附件查看完整内容。")}</p>}
+      </>}
+    </Modal>
     <RouteSketch open={drawing} close={() => {if (!busy) setDrawing(false);}} save={save} busy={busy} uploadError={error} />
   </div>;
 }

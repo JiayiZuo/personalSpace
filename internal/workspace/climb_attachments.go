@@ -184,10 +184,11 @@ func (s Server) getClimbAttachment(w http.ResponseWriter, r *http.Request, owner
 		return
 	}
 	disposition := "attachment"
-	if r.URL.Query().Get("preview") == "1" && strings.HasPrefix(media, "image/") {
+	if r.URL.Query().Get("preview") == "1" && (strings.HasPrefix(media, "image/") || media == "application/pdf" || strings.HasPrefix(media, "text/plain")) {
 		disposition = "inline"
 	}
 	w.Header().Set("Content-Type", media)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": name}))
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 }

@@ -171,6 +171,9 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 文件附件随服务器备份单独保存。|檔案附件隨伺服器備份另行儲存。|Attachments are stored separately in server backups.|Les pièces jointes sont sauvegardées séparément.|添付ファイルはサーバーのバックアップに別途保存されます。
 当前部署未启用通用附件上传。|目前部署未啟用一般附件上傳。|General attachment uploads are disabled on this deployment.|L’envoi de pièces jointes générales est désactivé sur ce déploiement.|この環境では一般添付ファイルのアップロードは無効です。
 添加附件|新增附件|Add attachment|Ajouter une pièce jointe|添付ファイルを追加
+附件|附件|Attachments|Pièces jointes|添付ファイル
+下载附件|下載附件|Download attachment|Télécharger la pièce jointe|添付ファイルをダウンロード
+请下载附件查看完整内容。|請下載附件查看完整內容。|Download the attachment to view it in full.|Téléchargez la pièce jointe pour la consulter en entier.|添付ファイルをダウンロードして内容を確認してください。
 拍照|拍照|Take photo|Prendre une photo|写真を撮る
 手绘线路|手繪路線|Draw a route|Dessiner une voie|ルートを描く
 选择照片作为底图|選擇照片作為底圖|Use photo as background|Utiliser une photo en arrière-plan|写真を背景に使う
