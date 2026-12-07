@@ -93,6 +93,9 @@ p{line-height:1.6}
 .climb-folder summary::after{content:"›";font-size:1.25rem;margin-inline-start:auto}
 .climb-folder[open] summary::after{transform:rotate(90deg)}
 .climb-folder>section{border-top:1px solid var(--theme-border,#e4dfee);padding:12px 14px}
+.climb-folders .climbing-records{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.climb-folders .climbing-records{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.climb-folders .climbing-records{grid-template-columns:minmax(0,1fr)}}
 .climbing-trends{margin-block:24px}
 .climbing-trends-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .climbing-trends-heading h2{font-size:1.25rem;margin:0}
