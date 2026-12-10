@@ -349,6 +349,8 @@ function App() {
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
       const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
       const gradeTotal = entry.kind === "climb_session" ? gradedSendTotal(entry) : null;
+      const attemptCard = entry.kind === "climb_attempt" || entry.kind === "climb_route";
+      const attemptResult = entry.kind === "climb_attempt" ? entry.properties.result : "";
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -367,10 +369,13 @@ function App() {
           <time dateTime={entry.date}>{entry.date}</time>
         </div>}
         {climbingCards && <div className="schedule-card-header">
-          <span className="schedule-badge">{t(catalog[entry.kind].label)}</span>
+          <span className="schedule-badge">{t(attemptCard ? "线路尝试" : catalog[entry.kind].label)}</span>
           {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
+        {climbingCards && attemptCard && <Tag color={attemptResult === "首攀" || attemptResult === "完攀" ? "green" : undefined}>
+          {t(attemptResult || "待补录结果")}
+        </Tag>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
         {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={plainText(entry.body)} /> : <p className="record-body"><FormattedText value={entry.body} /></p>)}
         {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
@@ -380,7 +385,7 @@ function App() {
           {progress === null ? <span className="metadata">{t("未填写进度")}</span> :
             <Progress percent={progress} aria-label={t("进度（%）")} />}
         </div>}
-        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(goalCards && ["period", "progress"].includes(field.key)) && !(reviewCards && field.key === "period") && !(gradeTotal !== null && field.key === "routesSent") && entry.properties[field.key]).map(field => {
+        <div className="metadata">{catalog[entry.kind]?.fields.filter(field => field.key !== "status" && !(climbingCards && attemptCard && field.key === "result") && !(goalCards && ["period", "progress"].includes(field.key)) && !(reviewCards && field.key === "period") && !(gradeTotal !== null && field.key === "routesSent") && entry.properties[field.key]).map(field => {
           const value = entry.properties[field.key];
           const relation = linkedKinds[entry.kind + "." + field.key];
           const displayed = entry.kind === "event" && (field.key === "start" || field.key === "end") && entry.properties.allDay !== "是"
@@ -426,7 +431,7 @@ function App() {
           <Button size="small" onClick={() => logActivity(entry, "climb_session")}>{t("记训练")}</Button>
           <Button size="small" onClick={() => logActivity(entry, "study")}>{t("记学习")}</Button>
         </>}
-        {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>{t("记尝试")}</Button>}
+        {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>{t(entry.kind === "climb_route" ? "补录结果" : "记尝试")}</Button>}
         {(entry.kind === "study" || entry.kind === "climb_session") && <Button size="small" onClick={() => openEditor("journal", {
           kind: "journal", title: entry.title, date: today, body: "", version: 0,
           properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
