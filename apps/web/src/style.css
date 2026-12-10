@@ -96,7 +96,6 @@ p{line-height:1.6}
 .climb-folder summary::after{content:"›";font-size:1.25rem;margin-inline-start:auto}
 .climb-folder[open] summary::after{transform:rotate(90deg)}
 .climb-folder>section{border-top:1px solid var(--theme-border,#e4dfee);padding:12px 14px}
-.climb-history{margin:10px 14px}
 .climb-folders .climbing-records{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1100px){.climb-folders .climbing-records{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.climb-folders .climbing-records{grid-template-columns:minmax(0,1fr)}}

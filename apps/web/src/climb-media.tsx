@@ -150,7 +150,7 @@ async function shrinkPhoto(file: File) {
   } finally { image.close(); }
 }
 
-export function ClimbMedia({id, files = [], refresh}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>}) {
+export function ClimbMedia({id, files = [], refresh, previewOnly = false}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>; previewOnly?: boolean}) {
   const {t} = usePreferences();
   const [drawing, setDrawing] = useState(false);
   const [previewId, setPreviewId] = useState<string>();
@@ -185,7 +185,7 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
   }
 
   return <div className="climb-media">
-    <Space wrap className="climb-media-actions">
+    {!previewOnly && <Space wrap className="climb-media-actions">
       {([
         {label: "添加附件", accept: "image/jpeg,image/png,image/gif,image/webp,.pdf,.docx,.txt", camera: false},
         {label: "拍照", accept: "image/*", camera: true},
@@ -197,7 +197,7 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
         }} />
       </label>)}
       <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>
-    </Space>
+    </Space>}
     {busy && <span className="metadata">{t("处理中…")}</span>}
     {error && !drawing && !preview && <Alert showIcon type="error" message={error} />}
     {files.length > 0 && <details className="climb-attachments" open>
@@ -214,9 +214,9 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
     </details>}
     <Modal open={!!preview} title={preview?.filename} width={820} destroyOnHidden
       onCancel={() => setPreviewId(undefined)} footer={preview && previewURL && <Space wrap>
-        <ConfirmDelete title="移除这个附件？" description={preview.filename} onConfirm={() => remove(preview)}>
+        {!previewOnly && <ConfirmDelete title="移除这个附件？" description={preview.filename} onConfirm={() => remove(preview)}>
           <Button danger disabled={busy}>{t("移除")}</Button>
-        </ConfirmDelete>
+        </ConfirmDelete>}
         <Button type="primary" href={previewURL} download>{t("下载附件")}</Button>
       </Space>}>
       {preview && previewURL && <>

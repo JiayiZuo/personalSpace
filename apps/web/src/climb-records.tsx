@@ -86,10 +86,7 @@ export function ClimbFolders({entries, render}: {entries: Entry[]; render: Rende
     const group = folder(session ?? "");
     group.attempts.push(attempt);
     const route = routesById.get(attempt.properties.route);
-    if (route) {
-      group.routes.add(route);
-      linkedRoutes.add(route);
-    }
+    if (route) linkedRoutes.add(route);
   }
   for (const route of routes) {
     const session = sessionFor(route);
@@ -105,13 +102,9 @@ export function ClimbFolders({entries, render}: {entries: Entry[]; render: Rende
         <svg className="climb-folder-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 6h7l2 3h9v11H3z" /></svg>
         <strong>{session?.title ?? t("未关联训练场次")}</strong>
         <span className="metadata">{[session?.date, session?.properties.venue].filter(Boolean).join(" · ")}</span>
-        <span className="metadata">{t("线路尝试")} {group.attempts.length}{group.routes.size > 0 && " · " + t("历史线路") + " " + group.routes.size}</span>
+        <span className="metadata">{t("线路尝试")} {group.attempts.length + group.routes.size}</span>
       </summary>
-      {group.attempts.length > 0 && <section><h3>{t("线路尝试")}</h3>{render(group.attempts, JSON.stringify(["attempts", key]))}</section>}
-      {group.routes.size > 0 && <details className="climb-folder climb-history">
-        <summary>{t("历史线路")} ({group.routes.size})</summary>
-        <section>{render([...group.routes], JSON.stringify(["routes", key]))}</section>
-      </details>}
+      <section>{render([...group.attempts, ...group.routes], JSON.stringify(["attempts", key]))}</section>
     </details>];
   });
   return cards.length ? <div className="climb-folders">{cards}</div> : <>{render([], "training-folders")}</>;
