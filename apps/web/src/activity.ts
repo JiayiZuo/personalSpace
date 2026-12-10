@@ -40,13 +40,17 @@ export function weekSummary(entries: Entry[], from: string, to: string) {
 
 export function climbingSummary(entries: Entry[], discipline: string, from: string, to: string) {
   const lines = new Map<string, {key: string; title: string; grade: string; tries: number; sent: boolean; route?: Entry}>();
+  const projects = new Set<string>();
+  const ratedLines = new Set<string>();
   const routes = new Map(entries.filter(entry => entry.kind === "climb_route").map(entry => [entry.id, entry]));
   for (const [index, entry] of entries.entries()) {
     const {grade, result, tries} = entry.properties;
     if ((entry.kind !== "climb_attempt" && entry.kind !== "climb_route") || entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
     if (gradeRank(grade, discipline) === null) continue;
-    if (result !== "完攀" && result !== "首攀" && result !== "未完成") continue;
     const key = attemptRouteKey(entry, index);
+    if (entry.properties.openProject === "是") projects.add(key);
+    if (result === "完攀" || result === "首攀" || result === "未完成") ratedLines.add(key);
+    else if (entry.properties.openProject !== "是") continue;
     const route = entry.kind === "climb_route" ? entry : routes.get(entry.properties.route);
     const line = lines.get(key) ?? {key, title: entry.title, grade, tries: 0, sent: false, route};
     if (entry.kind === "climb_attempt") line.tries += Number(tries) > 0 ? Number(tries) : 1;
@@ -55,6 +59,7 @@ export function climbingSummary(entries: Entry[], discipline: string, from: stri
   }
   const byGrade = new Map<string, {grade: string; logged: number; sent: number}>();
   for (const line of lines.values()) {
+    if (!ratedLines.has(line.key)) continue;
     const grade = byGrade.get(line.grade) ?? {grade: line.grade, logged: 0, sent: 0};
     grade.logged++;
     if (line.sent) grade.sent++;
@@ -62,7 +67,7 @@ export function climbingSummary(entries: Entry[], discipline: string, from: stri
   }
   return {
     grades: [...byGrade.values()].sort((a, b) => gradeRank(a.grade, discipline)! - gradeRank(b.grade, discipline)!),
-    projects: [...lines.values()].filter(line => !line.sent).sort((a, b) => b.tries - a.tries).slice(0, 5),
+    projects: [...lines.values()].filter(line => projects.has(line.key)).sort((a, b) => b.tries - a.tries),
   };
 }
 

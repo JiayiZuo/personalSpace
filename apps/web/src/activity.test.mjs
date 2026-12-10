@@ -129,7 +129,7 @@ test("week review separates completed date from task planning date", () => {
 test("a linked route contributes one line and combines attempts across entries", () => {
   const data = [
     entry("climb_route", "route", "2026-11-29", {discipline: "抱石", grade: "V4"}),
-    {...entry("climb_attempt", "try1", "2026-12-01", {route: "route", discipline: "抱石", grade: "V4", tries: "4", result: "未完成"}), title:"route"},
+    {...entry("climb_attempt", "try1", "2026-12-01", {route: "route", discipline: "抱石", grade: "V4", tries: "4", result: "未完成", openProject: "是"}), title:"route"},
     {...entry("climb_attempt", "try2", "2026-12-02", {route: "route", discipline: "抱石", grade: "V4", tries: "2", result: "完攀"}), title:"route"},
     entry("climb_attempt", "legacy", "2026-12-03", {discipline: "抱石", grade: "V4", tries: "1", result: "未完成"}),
     entry("climb_attempt", "lead", "2026-12-03", {discipline: "难度", grade: "5.11a", tries: "8", result: "未完成"}),
@@ -138,5 +138,5 @@ test("a linked route contributes one line and combines attempts across entries",
   assert.equal(early.projects[0].tries, 4);
   const result = climbingSummary(data, "抱石", "2026-12-01", "2026-12-06");
   assert.deepEqual(result.grades, [{grade: "V4", logged: 2, sent: 1}]);
-  assert.deepEqual(result.projects.map(line => line.key), ["legacy"]);
+  assert.deepEqual(result.projects.map(line => [line.title, line.tries]), [["route", 6]]);
 });

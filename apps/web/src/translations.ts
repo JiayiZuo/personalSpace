@@ -224,6 +224,8 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 完攀 / 记录线路|完攀 / 記錄路線|Sent / logged|Réussies / consignées|完登 / 記録
 完攀 / 线路|完攀 / 路線|Sent / routes|Réussies / voies|完登 / ルート
 待攻克线路|待攻克路線|Open projects|Projets en cours|未完登のルート
+加入待攻克|加入待攻克|Add to projects|Ajouter aux projets|プロジェクトに追加
+当前范围没有标记为待攻克的线路|目前範圍沒有標記為待攻克的路線|No routes marked as projects in this view|Aucune voie marquée comme projet dans cette vue|表示範囲にプロジェクトに追加されたルートはありません
 暂无线路尝试|暫無路線嘗試|No attempts yet|Aucun essai|トライ記録はありません
 近期没有未完攀的线路|近期沒有未完攀的路線|No open projects in this period|Aucun projet en cours sur cette période|期間内に未完登のルートはありません
 攀岩完攀统计|攀岩完攀統計|Climbing statistics|Statistiques d’escalade|クライミング統計

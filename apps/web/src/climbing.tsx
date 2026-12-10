@@ -1,6 +1,6 @@
 import { Button, Card, Empty, Segmented, Space, Tag } from "antd";
 import { useState } from "react";
-import { climbingGradeRates, climbingSummary, climbingWeeks, type Entry } from "./activity";
+import { climbingSummary, climbingWeeks, type Entry } from "./activity";
 import { usePreferences } from "./preferences";
 import { calendarDate, zonedDate } from "./timezone";
 
@@ -15,7 +15,6 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
   const today = zonedDate(preferences.timezone);
   const weeks = climbingWeeks(entries, discipline, windowSize, today, calendarDate(today));
   const {projects} = climbingSummary(entries, discipline, weeks[0].from, today);
-  const grades = climbingGradeRates(entries, discipline, weeks[0].from, today);
   const days = weeks.flatMap(week => week.daily).sort((left, right) => right.date.localeCompare(left.date));
   const totalSessions = weeks.reduce((sum, week) => sum + week.sessions, 0);
   const totalLoaded = weeks.reduce((sum, week) => sum + week.loadCount, 0);
@@ -80,14 +79,6 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
         <p className="chart-note">{t("仅标出有完攀记录的周；等级按顺序排列，间隔不代表等量提升。")}</p>
       </div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无完攀记录")} />}
     </Card>
-    <Card title={t("各等级完攀率")} className="climbing-chart-card">
-      {grades.length ? <ul className="trend-bars" aria-label={t("各等级完攀率")}>{grades.map(grade => <li key={grade.grade} className="trend-bar-row">
-        <span>{grade.grade}</span>
-        <span className="trend-bar-track" aria-hidden="true"><span style={{width: grade.sent / grade.logged * 100 + "%"}} /></span>
-        <strong>{ratio.format(grade.sent / grade.logged)} <small>({grade.sent}/{grade.logged})</small></strong>
-      </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无线路尝试")} />}
-      <p className="chart-note">{t("按同日同等级合并：完攀数加未完成线路数得到分母。未分等级的完攀总数仅参与按日统计。")}</p>
-    </Card>
     <Card title={t("每日完攀率")} className="climbing-chart-card">
       {counts.covered || counts.tried ? <>
         <div className="metadata">
@@ -109,7 +100,7 @@ export function ClimbingTrends({entries, onOpen}: {entries: Entry[]; onOpen: (en
       {projects.length ? projects.map(line => <div className="entry" key={line.key}>
         <span>{line.route ? <Button type="link" onClick={() => onOpen(line.route!)}>{line.title}</Button> : line.title} · {line.grade}</span>
         <strong>{line.tries} {t("次尝试")}</strong>
-      </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("近期没有未完攀的线路")} />}
+      </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("当前范围没有标记为待攻克的线路")} />}
     </Card>
     </div>
     <details className="climbing-methods">
