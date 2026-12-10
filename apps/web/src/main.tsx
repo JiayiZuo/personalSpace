@@ -11,6 +11,7 @@ import { ClimbingTrends } from "./climbing";
 import { ClimbCalendar, ClimbFolders } from "./climb-records";
 import { ClimbMedia, supportsClimbMedia } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
+import { ReviewTableBody, ReviewTableInput, reviewBodyText, vocabularyBody } from "./review-table";
 import { GradeCountsField, GradeCountTags } from "./grade-counts";
 import { PeopleSearch, ProfileEditor, PublicSpace, type ImageSlot, type ProfileImages } from "./people";
 import { gradedSendTotal, weekRange, type Entry } from "./activity";
@@ -241,6 +242,7 @@ function App() {
     setSaving(true);
     try {
       const entry = {...editing, ...values, properties: {...editing.properties, ...values.properties}};
+      if (isVocabulary(entry)) entry.body = vocabularyBody(entry.body);
       if (entry.kind === "task" || entry.kind === "goal") {
         if (entry.properties.status === "已完成") entry.properties.completedOn ||= zonedDate(timezone);
         else delete entry.properties.completedOn;
@@ -290,7 +292,8 @@ function App() {
 
   const today = zonedDate(timezone);
   const group = groups.find(group => group.id === page) ?? groups[0];
-  const matches = entries.filter(entry => [entry.title, entry.body, ...Object.values(entry.properties)].some(value => plainText(value).toLowerCase().includes(search.trim().toLowerCase())));
+  const matches = entries.filter(entry => [entry.title, entry.kind === "card" ? reviewBodyText(entry.body) : entry.body,
+    ...Object.values(entry.properties)].some(value => plainText(value).toLowerCase().includes(search.trim().toLowerCase())));
   const todayEntries = entries.filter(entry => entry.date === today);
   const taskEntries = entries.filter(entry => entry.kind === "task" ? entry.date === today : entry.kind === "event" && occursOn(entry, today, timezone));
   const todayTasks = taskEntries.filter(entry => entry.kind === "task").sort((a, b) =>
@@ -414,7 +417,9 @@ function App() {
           {t(attemptResult || "待补录结果")}
         </Tag>}
         <div className="metadata">{!cards && <><Tag>{t(catalog[entry.kind]?.label ?? "记录")}</Tag>{entry.date}</>}{!taskCards && entry.properties.status && <Tag>{t(entry.properties.status)}</Tag>}{entry.properties.visibility === "public" && <Tag>{t("已标记公开")}</Tag>}</div>
-        {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry) ? <VocabularyTable value={plainText(entry.body)} /> : <p className="record-body"><FormattedText value={entry.body} /></p>)}
+        {entry.kind === "review" ? <ReviewSections entry={entry} /> : entry.body && (usesVocabularyTemplate(entry)
+          ? <VocabularyTable value={plainText(entry.body)} /> : entry.kind === "card" && !isVocabulary(entry)
+            ? <ReviewTableBody value={entry.body} /> : <p className="record-body"><FormattedText value={entry.body} /></p>)}
         {entry.kind === "climb_session" && <GradeCountTags value={entry.properties.routesByGrade} />}
         {gradeTotal !== null && <div className="metadata">{t("完攀总数")} · {gradeTotal}</div>}
         {goalCards && <div className="goal-progress">
@@ -660,7 +665,9 @@ function App() {
     <Modal title={detail?.title} open={!!detail} onCancel={() => setDetailId(undefined)} footer={null}>
       {detail && <>
         <div className="metadata"><Tag>{t(catalog[detail.kind]?.label ?? "记录")}</Tag>{detail.date}</div>
-        {detail.kind === "review" ? <ReviewSections entry={detail} /> : detail.body && (usesVocabularyTemplate(detail) ? <VocabularyTable value={plainText(detail.body)} /> : <p className="record-body"><FormattedText value={detail.body} /></p>)}
+        {detail.kind === "review" ? <ReviewSections entry={detail} /> : detail.body && (usesVocabularyTemplate(detail)
+          ? <VocabularyTable value={plainText(detail.body)} /> : detail.kind === "card" && !isVocabulary(detail)
+            ? <ReviewTableBody value={detail.body} /> : <p className="record-body"><FormattedText value={detail.body} /></p>)}
         {detail.kind === "climb_session" && <GradeCountTags value={detail.properties.routesByGrade} />}
         {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
         <Space wrap className="actions">
@@ -743,8 +750,12 @@ function App() {
               {vocabulary && <Form.Item name={["properties", "cardTemplate"]} label={t("内容模板")}>
                 <Select allowClear placeholder={t("普通文本")} options={[{value: "vocabulary", label: t("单词卡模板")}]} />
               </Form.Item>}
-              <Form.Item name="body" label={t("内容")}>
-                {table ? <VocabularyTable /> : <FormattedInput />}
+              <Form.Item name="body" label={t("内容")}
+                getValueProps={vocabulary ? (value?: string) => ({value: vocabularyBody(value)}) : undefined}
+                rules={[{validator: async (_, value?: string) => {
+                  if (new TextEncoder().encode(value ?? "").length > 60000) throw new Error(t("正文和表格内容过长"));
+                }}]}>
+                {table ? <VocabularyTable /> : vocabulary ? <FormattedInput /> : <ReviewTableInput />}
               </Form.Item>
             </>;
           }}

@@ -4,6 +4,7 @@ import { catalog } from "./catalog";
 import { usePreferences } from "./preferences";
 import { ConfirmDelete } from "./confirm-delete";
 import { FormattedInput, FormattedText } from "./formatted-text";
+import { ReviewTableBody } from "./review-table";
 
 export type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Profile = {handle: string; displayName: string; bio: string; location: string; discoverable: boolean};
@@ -166,7 +167,7 @@ export function PublicSpace({request, handle}: {request: Request; handle: string
         <Card title={t("公开记录")}>
           {feed.records.length ? feed.records.map((record, index) => <article className="entry" key={index}>
             <div><strong>{record.title}</strong><div className="metadata"><Tag>{t(catalog[record.kind]?.label ?? "记录")}</Tag>{record.date}</div>
-            {record.body && <p className="record-body"><FormattedText value={record.body} /></p>}</div>
+            {record.body && (record.kind === "card" ? <ReviewTableBody value={record.body} /> : <p className="record-body"><FormattedText value={record.body} /></p>)}</div>
           </article>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无公开记录")} />}
         </Card>
       </>}

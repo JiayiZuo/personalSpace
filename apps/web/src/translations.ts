@@ -277,6 +277,14 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 罗马音|羅馬音|Romaji|Rōmaji|ローマ字
 意思|意思|Meaning|Signification|意味
 添加一行|新增一列|Add row|Ajouter une ligne|行を追加
+行数|列數|Rows|Lignes|行数
+列数|欄數|Columns|Colonnes|列数
+插入表格|插入表格|Insert table|Insérer un tableau|表を挿入
+调整表格|調整表格|Resize table|Redimensionner le tableau|表のサイズを変更
+删除表格|刪除表格|Delete table|Supprimer le tableau|表を削除
+删除这张表格？|刪除這個表格？|Delete this table?|Supprimer ce tableau ?|この表を削除しますか？
+缩小表格会移除部分单元格，继续吗？|縮小表格會移除部分儲存格，繼續嗎？|Shrinking the table removes some cells. Continue?|La réduction du tableau supprimera certaines cellules. Continuer ?|表を縮小すると一部のセルが削除されます。続けますか？
+正文和表格内容过长|正文和表格內容過長|The text and tables are too long|Le texte et les tableaux sont trop longs|本文と表が長すぎます
 移除这一行|移除此列|Remove row|Supprimer cette ligne|この行を削除
 灵感|靈感|Idea|Idée|アイデア
 日记|日記|Journal|Journal|日記
