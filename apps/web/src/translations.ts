@@ -335,6 +335,7 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 未填写日期|未填寫日期|No date|Sans date|日付なし
 未关联训练场次|未關聯訓練場次|No linked training session|Aucune séance associée|セッション未設定
 记线路|記路線|Log route|Noter une voie|ルートを記録
+历史线路|歷史路線|Legacy routes|Anciennes voies|過去のルート
 加粗|粗體|Bold|Gras|太字
 斜体|斜體|Italic|Italique|斜体
 高亮颜色|醒目提示色彩|Highlight color|Couleur du surlignage|ハイライトの色

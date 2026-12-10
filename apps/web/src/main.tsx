@@ -307,10 +307,10 @@ function App() {
   function logAttempt(source: Entry) {
     const session = source.kind === "climb_session" ? source : entriesById.get(source.properties.session);
     openEditor("climb_attempt", {kind: "climb_attempt", title: source.kind === "climb_route" ? source.title : "",
-      date: session?.date || today, body: "", version: 0, properties: {
+      date: session?.date || source.date || today, body: source.kind === "climb_route" ? source.body : "", version: 0, properties: {
         route: source.kind === "climb_route" ? source.id ?? "" : "",
         session: session?.id ?? "",
-        discipline: source.properties.discipline ?? "", grade: source.properties.grade ?? "", tries: "1", result: "未完成",
+        discipline: source.properties.discipline ?? "", grade: source.properties.grade ?? "", tries: "1",
       }});
   }
 
@@ -427,10 +427,6 @@ function App() {
           <Button size="small" onClick={() => logActivity(entry, "study")}>{t("记学习")}</Button>
         </>}
         {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>{t("记尝试")}</Button>}
-        {entry.kind === "climb_session" && <Button size="small" onClick={() => openEditor("climb_route", {
-          kind: "climb_route", title: "", body: "", date: entry.date || today, version: 0,
-          properties: {session: entry.id ?? "", venue: entry.properties.venue ?? "", discipline: entry.properties.discipline ?? ""},
-        })}>{t("记线路")}</Button>}
         {(entry.kind === "study" || entry.kind === "climb_session") && <Button size="small" onClick={() => openEditor("journal", {
           kind: "journal", title: entry.title, date: today, body: "", version: 0,
           properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
@@ -540,8 +536,8 @@ function App() {
           {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
           {page === "climbing" && kind === "climb_session"
             ? <ClimbCalendar sessions={visibleEntries} today={today} render={(items, collection) => renderEntries(items, "climbing", collection)} />
-            : page === "climbing" && (kind === "climb_route" || kind === "climb_attempt")
-            ? <ClimbFolders entries={entries} kind={kind} render={(items, collection) => renderEntries(items, "climbing", collection)} />
+            : page === "climbing" && kind === "climb_attempt"
+            ? <ClimbFolders entries={entries} render={(items, collection) => renderEntries(items, "climbing", collection)} />
             : page === "learning" && kind === "card" ? renderReviewCardTypes(visibleEntries)
             : page === "learning" && learningCategoryKinds.has(kind) ? renderLearningGroups(visibleEntries)
             : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" || kind === "review" ? kind : "list")}
@@ -620,7 +616,8 @@ function App() {
       <Form form={form} layout="vertical" onFinish={save} requiredMark={false}>
         <Form.Item name="title" label={t("标题")} rules={[{required:true, whitespace:true}]}><Input maxLength={200} /></Form.Item>
         {editing?.kind !== "event" && <Form.Item name="date" label={t("日期")}><Input type="date" /></Form.Item>}
-        {editing && catalog[editing.kind].fields.filter(field => !(editing.kind === "event" && field.key === "task")).map(field => {
+        {editing && catalog[editing.kind].fields.filter(field =>
+          !(editing.kind === "event" && field.key === "task") && !(editing.kind === "climb_attempt" && field.key === "route")).map(field => {
           if (field.key === "start" || field.key === "end") return <Form.Item key={field.key} noStyle shouldUpdate>
             {({getFieldValue}) => <Form.Item name={["properties", field.key]} label={t(field.label)} rules={[{required: true}]}><Input type={getFieldValue(["properties", "allDay"]) === "是" ? "date" : "datetime-local"} /></Form.Item>}
           </Form.Item>;
@@ -631,14 +628,7 @@ function App() {
             return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
               getValueProps={multiple ? (value?: string) => ({value: value ? value.split(",") : []}) : undefined}
               getValueFromEvent={multiple ? (values: string[]) => values.join(",") : undefined}>
-              <Select allowClear showSearch optionFilterProp="label" mode={multiple ? "multiple" : undefined} maxCount={multiple ? 30 : undefined} options={options} onChange={(id: string | undefined) => {
-                if (editing.kind !== "climb_attempt" || field.key !== "route" || !id) return;
-                const route = entriesById.get(id);
-                if (!route) return;
-                if (!form.getFieldValue("title")) form.setFieldValue("title", route.title);
-                form.setFieldValue(["properties", "discipline"], route.properties.discipline);
-                form.setFieldValue(["properties", "grade"], route.properties.grade);
-              }} />
+              <Select allowClear showSearch optionFilterProp="label" mode={multiple ? "multiple" : undefined} maxCount={multiple ? 30 : undefined} options={options} />
             </Form.Item>;
           }
           if (field.key === "category" && learningCategoryKinds.has(editing.kind)) {
@@ -660,6 +650,11 @@ function App() {
             </Form.Item>;
           }
           const climbCount = editing.kind === "climb_session" && field.key === "routesTried";
+          if (editing.kind === "climb_attempt" && field.key === "result") {
+            return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)} rules={[{required: true}]}>
+              <Select options={field.options?.map(value => ({value, label: t(value)}))} />
+            </Form.Item>;
+          }
           return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
             extra={climbCount && field.key === "routesTried" ? t("同一条线路多次尝试只计一条") : undefined}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />

@@ -58,7 +58,7 @@ export function ClimbCalendar({sessions, today, render}: {sessions: Entry[]; tod
   </>;
 }
 
-export function ClimbFolders({entries, kind, render}: {entries: Entry[]; kind: "climb_route" | "climb_attempt"; render: RenderCards}) {
+export function ClimbFolders({entries, render}: {entries: Entry[]; render: RenderCards}) {
   const {t} = usePreferences();
   const sessions = entries.filter(entry => entry.kind === "climb_session" && entry.id);
   const ids = new Set(sessions.map(session => session.id));
@@ -86,29 +86,32 @@ export function ClimbFolders({entries, kind, render}: {entries: Entry[]; kind: "
     const group = folder(session ?? "");
     group.attempts.push(attempt);
     const route = routesById.get(attempt.properties.route);
-    if (route && session) {
+    if (route) {
       group.routes.add(route);
       linkedRoutes.add(route);
     }
   }
   for (const route of routes) {
     const session = sessionFor(route);
-    if (session || !linkedRoutes.has(route)) folder(session ?? "").routes.add(route);
+    if (!linkedRoutes.has(route)) folder(session ?? "").routes.add(route);
   }
   const ordered = [...sessions].sort((a, b) => b.date.localeCompare(a.date));
   const cards = [...ordered, null].flatMap(session => {
     const key = session?.id ?? "";
     const group = folders.get(key);
-    if (!group || !(kind === "climb_route" ? group.routes.size : group.attempts.length)) return [];
+    if (!group) return [];
     return [<details className="climb-folder" key={key}>
       <summary>
         <svg className="climb-folder-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 6h7l2 3h9v11H3z" /></svg>
         <strong>{session?.title ?? t("未关联训练场次")}</strong>
         <span className="metadata">{[session?.date, session?.properties.venue].filter(Boolean).join(" · ")}</span>
-        <span className="metadata">{t("线路")} {group.routes.size} · {t("线路尝试")} {group.attempts.length}</span>
+        <span className="metadata">{t("线路尝试")} {group.attempts.length}{group.routes.size > 0 && " · " + t("历史线路") + " " + group.routes.size}</span>
       </summary>
-      {group.routes.size > 0 && <section><h3>{t("线路")}</h3>{render([...group.routes], JSON.stringify(["routes", key]))}</section>}
       {group.attempts.length > 0 && <section><h3>{t("线路尝试")}</h3>{render(group.attempts, JSON.stringify(["attempts", key]))}</section>}
+      {group.routes.size > 0 && <details className="climb-folder climb-history">
+        <summary>{t("历史线路")} ({group.routes.size})</summary>
+        <section>{render([...group.routes], JSON.stringify(["routes", key]))}</section>
+      </details>}
     </details>];
   });
   return cards.length ? <div className="climb-folders">{cards}</div> : <>{render([], "training-folders")}</>;
