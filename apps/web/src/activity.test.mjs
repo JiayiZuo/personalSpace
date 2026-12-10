@@ -22,9 +22,22 @@ test("editing a legacy route adds its result without counting its linked attempt
   const properties = {discipline: "抱石", grade: "V4"};
   const route = entry("climb_route", "orange", date, properties);
   const attempt = {...entry("climb_attempt", "try", date, {...properties, route: "orange", result: "未完成"}), title: route.title};
-  assert.deepEqual(climbingGradeRates([route], "抱石", date, date), []);
+  assert.deepEqual(climbingGradeRates([route], "抱石", date, date), [{grade: "V4", sent: 0, logged: 1}]);
   const edited = {...route, properties: {...properties, result: "完攀"}};
   assert.deepEqual(climbingGradeRates([edited, attempt], "抱石", date, date), [{grade: "V4", sent: 1, logged: 1}]);
+});
+
+test("one logged V4 send and three V4 route cards produce a one-in-three rate", () => {
+  const date = "2026-12-06";
+  const props = {discipline: "抱石", grade: "V4"};
+  const session = entry("climb_session", "mars", date, {...props, routesByGrade: '[{"grade":"V4","count":1}]'});
+  const rows = [
+    session,
+    entry("climb_attempt", "黑色", date, {...props, session: "mars", result: "完攀"}),
+    entry("climb_route", "紫色", "2026-12-07", {...props, session: "mars"}),
+    entry("climb_route", "橙色", "2026-12-07", {...props, session: "mars"}),
+  ];
+  assert.deepEqual(climbingGradeRates(rows, "抱石", date, date), [{grade: "V4", sent: 1, logged: 3}]);
 });
 
 test("different named V4 routes count separately even with the same linked route", () => {

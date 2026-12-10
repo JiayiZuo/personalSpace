@@ -130,7 +130,7 @@ function climbingResultEntries(entries: Entry[]) {
     const grade = (entry.properties.grade || route?.properties.grade || "").normalize("NFKC").trim().toUpperCase().replace(/^5\.(\d+)([A-D])$/, (_, level, suffix) => "5." + level + suffix.toLowerCase());
     const raw = (entry.properties.result || "").normalize("NFKC").trim();
     const result = ({完攀: "完攀", 完成: "完攀", 已完成: "完攀", 首攀: "首攀", 未完成: "未完成", 未完攀: "未完成"} as Record<string, string>)[raw] || "";
-    return {...entry, date: entry.date || session?.date || route?.date || "", properties: {
+    return {...entry, date: session?.date || entry.date || route?.date || "", properties: {
       ...entry.properties, grade, result, session: sessionID || "",
       discipline: entry.properties.discipline || route?.properties.discipline || session?.properties.discipline ||
         (/^V(?:B|\d+)$/.test(grade) ? "抱石" : /^5\./.test(grade) ? "难度" : ""),
@@ -139,8 +139,13 @@ function climbingResultEntries(entries: Entry[]) {
 }
 
 export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
-  const days = new Map<string, {count: number; outcomes: Map<string, boolean>}>();
-  for (const [index, entry] of climbingResultEntries(entries).entries()) {
+  const records = climbingResultEntries(entries);
+  const linkedRoutes = new Set(records.filter(entry => entry.kind === "climb_attempt" &&
+    entry.properties.discipline === discipline && inRange(entry.date, from, to) &&
+    gradeRank(entry.properties.grade, discipline) !== null && entry.properties.route)
+    .map(entry => entry.date + "/" + entry.properties.grade + "/" + entry.properties.route));
+  const days = new Map<string, {count: number; outcomes: Map<string, boolean | null>}>();
+  for (const [index, entry] of records.entries()) {
     if (entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
     if (entry.kind === "climb_session") {
       for (const {grade, count} of gradedSends(entry, discipline)) {
@@ -152,11 +157,15 @@ export function climbingGradeRates(entries: Entry[], discipline: string, from: s
     }
     if (entry.kind === "climb_attempt" || entry.kind === "climb_route") {
       const {grade, result} = entry.properties;
-      if (!["首攀", "完攀", "未完成"].includes(result) || gradeRank(grade, discipline) === null) continue;
+      if (gradeRank(grade, discipline) === null) continue;
       const key = entry.date + "/" + grade;
+      if (!result && entry.kind === "climb_route" && linkedRoutes.has(key + "/" + entry.id)) continue;
       const day = days.get(key) ?? {count: 0, outcomes: new Map()};
       const routeKey = attemptRouteKey(entry, index);
-      day.outcomes.set(routeKey, day.outcomes.get(routeKey) === true || result !== "未完成");
+      const previous = day.outcomes.get(routeKey);
+      const outcome = previous === true || result === "首攀" || result === "完攀" ? true :
+        previous === false || result === "未完成" ? false : null;
+      day.outcomes.set(routeKey, outcome);
       days.set(key, day);
     }
   }
@@ -164,12 +173,15 @@ export function climbingGradeRates(entries: Entry[], discipline: string, from: s
   for (const [key, day] of days) {
     const grade = key.split("/")[1];
     const details = [...day.outcomes.values()];
-    const sent = Math.max(day.count, details.filter(Boolean).length);
-    const failed = details.filter(value => !value).length;
-    if (!(sent + failed)) continue;
+    const detailSent = details.filter(value => value === true).length;
+    const failed = details.filter(value => value === false).length;
+    const unknown = details.length - detailSent - failed;
+    const sent = Math.max(day.count, detailSent);
+    const logged = sent + failed + Math.max(0, unknown - (sent - detailSent));
+    if (!logged) continue;
     const row = grades.get(grade) ?? {grade, sent: 0, logged: 0};
     row.sent += sent;
-    row.logged += sent + failed;
+    row.logged += logged;
     grades.set(grade, row);
   }
   return [...grades.values()].sort((a, b) => gradeRank(a.grade, discipline)! - gradeRank(b.grade, discipline)!);
