@@ -64,6 +64,44 @@ function occursOn(entry: Entry, day: string, timezone: string) {
   }
 }
 
+type DateFilter = {preset: "3" | "7" | "month" | "custom"; from?: string; to?: string};
+
+function filterDates(filter: DateFilter, today: string) {
+  if (filter.preset === "custom") return [filter.from ?? "", filter.to ?? ""] as const;
+  if (filter.preset !== "month") return [addDays(today, 1 - Number(filter.preset)), today] as const;
+  const anchor = new Date(today + "T00:00:00Z");
+  const day = anchor.getUTCDate();
+  anchor.setUTCDate(1);
+  anchor.setUTCMonth(anchor.getUTCMonth() - 1);
+  const lastDay = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, 0)).getUTCDate();
+  anchor.setUTCDate(Math.min(day, lastDay));
+  return [anchor.toISOString().slice(0, 10), today] as const;
+}
+
+function eventInRange(entry: Entry, from: string, to: string, timezone: string) {
+  const {allDay, start, repeat} = entry.properties;
+  const startDay = allDay === "是" ? start : zonedDate(timezone, new Date(start));
+  if (!startDay || !from || from > to || startDay > to) return "";
+  const first = from > startDay ? from : startDay;
+  if (occursOn(entry, first, timezone)) return first;
+  if (repeat === "每周") {
+    const elapsed = (Date.parse(first) - Date.parse(startDay)) / 86_400_000;
+    const next = addDays(first, (7 - elapsed % 7) % 7);
+    return next <= to ? next : "";
+  }
+  if (repeat === "每月") {
+    const month = new Date(first.slice(0, 7) + "-01T00:00:00Z");
+    const day = startDay.slice(-2);
+    while (month.toISOString().slice(0, 10) <= to) {
+      const prefix = month.toISOString().slice(0, 7);
+      const next = prefix + "-" + day;
+      if (next >= first && next <= to && new Date(next + "T00:00:00Z").getUTCDate() === Number(day)) return next;
+      month.setUTCMonth(month.getUTCMonth() + 1);
+    }
+  }
+  return "";
+}
+
 function App() {
   const {preferences, apply, t} = usePreferences();
   const {timezone, language} = preferences;
@@ -84,7 +122,7 @@ function App() {
   const [error, setError] = useState("");
   const [feed, setFeed] = useState("");
   const [includeTitles, setIncludeTitles] = useState(false);
-  const [eventDate, setEventDate] = useState("");
+  const [planningDates, setPlanningDates] = useState<Record<"event" | "task", DateFilter>>({event: {preset: "3"}, task: {preset: "3"}});
   const [goalPeriods, setGoalPeriods] = useState<string[]>([]);
   const [timerStarted, setTimerStarted] = useState<number>();
   const [timerNow, setTimerNow] = useState(Date.now);
@@ -182,7 +220,8 @@ function App() {
     const entry = existing ? structuredClone(existing) : {kind: type, title: "", body: "", date: zonedDate(timezone), properties: {}, version: 0};
     if (type === "review" && !existing) entry.properties.period = "周";
     if (type === "event") {
-      const date = existing?.date || eventDate || zonedDate(timezone);
+      const selected = planningDates.event;
+      const date = existing?.date || (selected.preset === "custom" && selected.from === selected.to ? selected.from : "") || zonedDate(timezone);
       entry.date = date;
       if (!existing) entry.properties = { allDay: "否", start: date + "T09:00", end: date + "T10:00", shared: "否" };
       else if (entry.properties.allDay !== "是") {
@@ -338,7 +377,7 @@ function App() {
     const listClass = climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : calendarCards || goalCards || taskCards ? "schedule-grid planning-records" : cards ? "schedule-grid" : "entry-list";
     return <SortableCards key={scope} scope={scope} items={items} className={listClass} render={(entry, handle) => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
-      const shownDate = calendarCards ? eventDate || (occursOn(entry, today, timezone) ? today : start || entry.date) : entry.date;
+      const shownDate = calendarCards ? eventDates.get(entry.id) || start || entry.date : entry.date;
       const tone = shownDate === today ? "current" : shownDate < today ? "past" : "future";
       const rawProgress = goalCards ? entry.properties.progress?.trim() : undefined;
       const numericProgress = rawProgress ? Number(rawProgress) : NaN;
@@ -478,9 +517,20 @@ function App() {
     </section>)}</div>;
   }
 
+  const dateKind = kind === "event" || kind === "task" ? kind : undefined;
+  const dateFilter = dateKind ? planningDates[dateKind] : undefined;
+  const [rangeFrom, rangeTo] = filterDates(dateFilter ?? {preset: "3"}, today);
+  const validRange = !!rangeFrom && !!rangeTo && rangeFrom <= rangeTo;
+  const eventDates = new Map(kind === "event" && validRange ? entries.filter(entry => entry.kind === "event").map(entry => [
+    entry.id, rangeFrom <= today && today <= rangeTo && occursOn(entry, today, timezone) ? today : eventInRange(entry, rangeFrom, rangeTo, timezone),
+  ]) : []);
+  function setPlanningDate(kind: "event" | "task", filter: DateFilter) {
+    setPlanningDates(current => ({...current, [kind]: filter}));
+  }
   const visibleEntries = entries.filter(entry =>
     entry.kind === kind && (kind !== "goal" || !goalPeriods.length || goalPeriods.includes(entry.properties.period)) &&
-    (kind !== "event" || !eventDate || occursOn(entry, eventDate, timezone)));
+    (kind !== "event" || !!eventDates.get(entry.id)) &&
+    (kind !== "task" || (validRange && entry.date >= rangeFrom && entry.date <= rangeTo)));
   const learningCategories = editing && learningCategoryKinds.has(editing.kind)
     ? [...new Set(entries.filter(entry => learningCategoryKinds.has(entry.kind))
         .map(entry => entry.properties.category?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, language))
@@ -495,7 +545,7 @@ function App() {
       <nav aria-label={t("主导航")}>{groups.map(item => <button type="button" key={item.id} className={page === item.id ? "active" : ""} aria-current={page === item.id ? "page" : undefined} onClick={() => {
         setPage(item.id);
         setSearch("");
-        setEventDate("");
+        setPlanningDates({event: {preset: "3"}, task: {preset: "3"}});
         setGoalPeriods([]);
         if (item.kinds[0]) setKind(item.kinds[0]);
       }}><span aria-hidden="true">{item.icon}</span>{t(item.label)}</button>)}</nav>
@@ -536,7 +586,23 @@ function App() {
           {kind === "goal" && <Select mode="multiple" allowClear className="goal-period-filter" aria-label={t("按周期筛选目标")}
             placeholder={t("全部周期")} value={goalPeriods} onChange={setGoalPeriods}
             options={["年度", "季度", "月度", "周", "日"].map(value => ({value, label: t(value)}))} />}
-          {kind === "event" && <><Calendar fullscreen={false} onSelect={date => setEventDate(date.format("YYYY-MM-DD"))} /><Space><Tag>{eventDate || t("全部日期")}</Tag><Button onClick={() => setEventDate("")}>{t("查看全部")}</Button></Space></>}
+          {kind === "event" && <Calendar fullscreen={false} onSelect={(date, info) => {
+            if (info.source === "date") {
+              const day = date.format("YYYY-MM-DD");
+              setPlanningDate("event", {preset: "custom", from: day, to: day});
+            }
+          }} />}
+          {dateKind && dateFilter && <Space wrap>
+            <Select aria-label={t("日期范围")} value={dateFilter.preset}
+              options={[{value: "3", label: t("近3天")}, {value: "7", label: t("近7天")}, {value: "month", label: t("近1个月")}, {value: "custom", label: t("自定义范围")}]}
+              onChange={preset => setPlanningDate(dateKind, {preset, from: rangeFrom || today, to: rangeTo || today})} />
+            {dateFilter.preset === "custom" ? <>
+              <Input type="date" aria-label={t("开始日期")} max={rangeTo || undefined} value={rangeFrom}
+                onChange={event => setPlanningDate(dateKind, {...dateFilter, from: event.target.value})} />
+              <Input type="date" aria-label={t("结束日期")} min={rangeFrom || undefined} value={rangeTo}
+                onChange={event => setPlanningDate(dateKind, {...dateFilter, to: event.target.value})} />
+            </> : <Tag>{rangeFrom} {t("至")} {rangeTo}</Tag>}
+          </Space>}
           {page === "climbing" && kind === "climb_session"
             ? <ClimbCalendar sessions={visibleEntries} today={today} render={(items, collection) => renderEntries(items, "climbing", collection)} />
             : page === "climbing" && kind === "climb_attempt"

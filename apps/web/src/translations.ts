@@ -108,6 +108,13 @@ const rows = `
 快速记录|快速記錄|Quick capture|Saisie rapide|クイック記録
 近 7 天攀岩|近 7 天攀岩|Climbing, last 7 days|Escalade, 7 derniers jours|過去7日間のクライミング
 近 7 天学习|近 7 天學習|Study, last 7 days|Étude, 7 derniers jours|過去7日間の学習
+日期范围|日期範圍|Date range|Plage de dates|日付範囲
+近3天|近3天|Last 3 days|3 derniers jours|過去3日間
+近7天|近7天|Last 7 days|7 derniers jours|過去7日間
+近1个月|近1個月|Last month|Dernier mois|過去1か月
+自定义范围|自訂範圍|Custom range|Plage personnalisée|カスタム範囲
+开始日期|開始日期|Start date|Date de début|開始日
+结束日期|結束日期|End date|Date de fin|終了日
 查看日程|查看行程|View event|Voir l’événement|予定を表示
 加入日程|加入行程|Add to calendar|Ajouter à l’agenda|予定に追加
 已加入日程|已加入行程|Added to calendar|Ajouté à l’agenda|予定に追加しました
