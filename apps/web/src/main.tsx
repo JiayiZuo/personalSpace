@@ -305,11 +305,9 @@ function App() {
   }
 
   function logAttempt(source: Entry) {
-    const session = source.kind === "climb_session" ? source : entriesById.get(source.properties.session);
-    openEditor("climb_attempt", {kind: "climb_attempt", title: source.kind === "climb_route" ? source.title : "",
-      date: session?.date || source.date || today, body: source.kind === "climb_route" ? source.body : "", version: 0, properties: {
-        route: source.kind === "climb_route" ? source.id ?? "" : "",
-        session: session?.id ?? "",
+    openEditor("climb_attempt", {kind: "climb_attempt", title: "",
+      date: source.date || today, body: "", version: 0, properties: {
+        session: source.id ?? "",
         discipline: source.properties.discipline ?? "", grade: source.properties.grade ?? "", tries: "1",
       }});
   }
@@ -350,7 +348,7 @@ function App() {
       const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
       const gradeTotal = entry.kind === "climb_session" ? gradedSendTotal(entry) : null;
       const attemptCard = entry.kind === "climb_attempt" || entry.kind === "climb_route";
-      const attemptResult = entry.kind === "climb_attempt" ? entry.properties.result : "";
+      const attemptResult = attemptCard ? entry.properties.result : "";
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -431,7 +429,7 @@ function App() {
           <Button size="small" onClick={() => logActivity(entry, "climb_session")}>{t("记训练")}</Button>
           <Button size="small" onClick={() => logActivity(entry, "study")}>{t("记学习")}</Button>
         </>}
-        {(entry.kind === "climb_session" || entry.kind === "climb_route") && <Button size="small" onClick={() => logAttempt(entry)}>{t(entry.kind === "climb_route" ? "补录结果" : "记尝试")}</Button>}
+        {entry.kind === "climb_session" && <Button size="small" onClick={() => logAttempt(entry)}>{t("记尝试")}</Button>}
         {(entry.kind === "study" || entry.kind === "climb_session") && <Button size="small" onClick={() => openEditor("journal", {
           kind: "journal", title: entry.title, date: today, body: "", version: 0,
           properties: {[entry.kind === "study" ? "study" : "session"]: entry.id ?? "", goal: entry.properties.goal ?? ""},
@@ -606,7 +604,7 @@ function App() {
             setDetailId(undefined);
             openEditor("task", {kind: "task", title: "", date: today, body: "", version: 0, properties: {goal: detail.id ?? ""}});
           }}>{t("添加关联任务")}</Button>}
-          {(detail.kind === "climb_route" || detail.kind === "climb_session") &&
+          {detail.kind === "climb_session" &&
             <Button type="primary" onClick={() => {setDetailId(undefined); logAttempt(detail);}}>{t("记尝试")}</Button>}
         </Space>
         <h3>{t("关联记录")}</h3>

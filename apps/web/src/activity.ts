@@ -42,13 +42,14 @@ export function climbingSummary(entries: Entry[], discipline: string, from: stri
   const lines = new Map<string, {key: string; title: string; grade: string; tries: number; sent: boolean; route?: Entry}>();
   const routes = new Map(entries.filter(entry => entry.kind === "climb_route").map(entry => [entry.id, entry]));
   for (const [index, entry] of entries.entries()) {
-    const {route, grade, result, tries} = entry.properties;
-    if (entry.kind !== "climb_attempt" || entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
+    const {grade, result, tries} = entry.properties;
+    if ((entry.kind !== "climb_attempt" && entry.kind !== "climb_route") || entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
     if (gradeRank(grade, discipline) === null) continue;
     if (result !== "完攀" && result !== "首攀" && result !== "未完成") continue;
-    const key = route ? route + "/" + grade : entry.id || String(index);
-    const line = lines.get(key) ?? {key, title: routes.get(route)?.title ?? entry.title, grade, tries: 0, sent: false, route: routes.get(route)};
-    line.tries += Number(tries) > 0 ? Number(tries) : 1;
+    const key = attemptRouteKey(entry, index);
+    const route = entry.kind === "climb_route" ? entry : routes.get(entry.properties.route);
+    const line = lines.get(key) ?? {key, title: entry.title, grade, tries: 0, sent: false, route};
+    if (entry.kind === "climb_attempt") line.tries += Number(tries) > 0 ? Number(tries) : 1;
     line.sent ||= result === "首攀" || result === "完攀";
     lines.set(key, line);
   }
@@ -114,8 +115,9 @@ export function gradedSendTotal(entry: Entry) {
 }
 
 function attemptRouteKey(entry: Entry, index: number) {
-  const {route, grade} = entry.properties;
-  return route ? JSON.stringify([route, grade || "", entry.title.trim().normalize("NFKC").toLowerCase()]) : "entry:" + index;
+  const {grade} = entry.properties;
+  const route = entry.kind === "climb_route" ? entry.id : entry.properties.route;
+  return route ? JSON.stringify([route, grade || "", entry.title.trim().normalize("NFKC").toLowerCase()]) : entry.id || "entry:" + index;
 }
 
 export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
@@ -130,7 +132,7 @@ export function climbingGradeRates(entries: Entry[], discipline: string, from: s
         days.set(key, day);
       }
     }
-    if (entry.kind === "climb_attempt") {
+    if (entry.kind === "climb_attempt" || entry.kind === "climb_route") {
       const {grade, result} = entry.properties;
       if (!["首攀", "完攀", "未完成"].includes(result) || gradeRank(grade, discipline) === null) continue;
       const key = entry.date + "/" + grade;
@@ -167,13 +169,11 @@ function dailySendCounts(entries: Entry[]) {
   for (const [date, day] of days) {
     const startSent = ratedSent, startTried = ratedTried;
     let loggedSent = 0, explicitSent = 0, explicitTried = 0;
-    let hasLoggedSent = false;
     const withoutDenominator = new Map<string, number>();
     for (const entry of day.filter(entry => entry.kind === "climb_session")) {
       const sent = gradedSendTotal(entry) ?? routeCount(entry.properties.routesSent);
       const tried = routeCount(entry.properties.routesTried);
       if (sent === null) continue;
-      hasLoggedSent = true;
       countedSessions++;
       loggedSent += sent;
       if (tried !== null && tried > 0 && sent <= tried) {
@@ -187,7 +187,7 @@ function dailySendCounts(entries: Entry[]) {
     const routes = new Map<string, {sent: boolean; usable: boolean}>();
     const inferredSessions = new Set<string>();
     for (const [index, entry] of day.entries()) {
-      if (entry.kind !== "climb_attempt") continue;
+      if (entry.kind !== "climb_attempt" && entry.kind !== "climb_route") continue;
       const {result, session} = entry.properties;
       if (!["首攀", "完攀", "未完成"].includes(result)) continue;
       const key = attemptRouteKey(entry, index);
@@ -210,7 +210,7 @@ function dailySendCounts(entries: Entry[]) {
         ratedTried += inferredSent + failures;
       }
     } else {
-      const sent = hasLoggedSent ? loggedSent : detailSent;
+      const sent = Math.max(loggedSent, detailSent);
       totalSent += sent;
       if (outcomes.length > 0) {
         ratedSent += sent;
@@ -237,7 +237,7 @@ export function climbingWeeks(entries: Entry[], discipline: string, weeks: numbe
     let bestRank = -Infinity;
     for (const entry of records) {
       const sends = entry.kind === "climb_session" ? gradedSends(entry, discipline).filter(row => row.count > 0).map(row => row.grade)
-        : entry.kind === "climb_attempt" && ["完攀", "首攀"].includes(entry.properties.result) ? [entry.properties.grade] : [];
+        : (entry.kind === "climb_attempt" || entry.kind === "climb_route") && ["完攀", "首攀"].includes(entry.properties.result) ? [entry.properties.grade] : [];
       for (const grade of sends) {
         const rank = gradeRank(grade, discipline);
         if (rank !== null && rank > bestRank) {

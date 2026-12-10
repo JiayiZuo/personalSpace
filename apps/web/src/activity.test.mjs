@@ -6,6 +6,16 @@ function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
 
+test("editing a legacy route adds its result without counting its linked attempt twice", () => {
+  const date = "2026-12-06";
+  const properties = {discipline: "抱石", grade: "V4"};
+  const route = entry("climb_route", "orange", date, properties);
+  const attempt = {...entry("climb_attempt", "try", date, {...properties, route: "orange", result: "未完成"}), title: route.title};
+  assert.deepEqual(climbingGradeRates([route], "抱石", date, date), []);
+  const edited = {...route, properties: {...properties, result: "完攀"}};
+  assert.deepEqual(climbingGradeRates([edited, attempt], "抱石", date, date), [{grade: "V4", sent: 1, logged: 1}]);
+});
+
 test("different named V4 routes count separately even with the same linked route", () => {
   const date = "2026-12-06";
   const rows = ["黑色", "紫色", "橙色", "橙色"].map((title, index) => ({
@@ -95,8 +105,8 @@ test("week review separates completed date from task planning date", () => {
 test("a linked route contributes one line and combines attempts across entries", () => {
   const data = [
     entry("climb_route", "route", "2026-11-29", {discipline: "抱石", grade: "V4"}),
-    entry("climb_attempt", "try1", "2026-12-01", {route: "route", discipline: "抱石", grade: "V4", tries: "4", result: "未完成"}),
-    entry("climb_attempt", "try2", "2026-12-02", {route: "route", discipline: "抱石", grade: "V4", tries: "2", result: "完攀"}),
+    {...entry("climb_attempt", "try1", "2026-12-01", {route: "route", discipline: "抱石", grade: "V4", tries: "4", result: "未完成"}), title:"route"},
+    {...entry("climb_attempt", "try2", "2026-12-02", {route: "route", discipline: "抱石", grade: "V4", tries: "2", result: "完攀"}), title:"route"},
     entry("climb_attempt", "legacy", "2026-12-03", {discipline: "抱石", grade: "V4", tries: "1", result: "未完成"}),
     entry("climb_attempt", "lead", "2026-12-03", {discipline: "难度", grade: "5.11a", tries: "8", result: "未完成"}),
   ];
