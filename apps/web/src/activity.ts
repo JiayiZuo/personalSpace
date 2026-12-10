@@ -113,6 +113,11 @@ export function gradedSendTotal(entry: Entry) {
   return grades.length ? grades.reduce((sum, row) => sum + row.count, 0) : null;
 }
 
+function attemptRouteKey(entry: Entry, index: number) {
+  const {route, grade} = entry.properties;
+  return route ? JSON.stringify([route, grade || "", entry.title.trim().normalize("NFKC").toLowerCase()]) : "entry:" + index;
+}
+
 export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
   const days = new Map<string, {count: number; outcomes: Map<string, boolean>}>();
   for (const [index, entry] of entries.entries()) {
@@ -126,11 +131,11 @@ export function climbingGradeRates(entries: Entry[], discipline: string, from: s
       }
     }
     if (entry.kind === "climb_attempt") {
-      const {grade, result, route} = entry.properties;
+      const {grade, result} = entry.properties;
       if (!["首攀", "完攀", "未完成"].includes(result) || gradeRank(grade, discipline) === null) continue;
       const key = entry.date + "/" + grade;
       const day = days.get(key) ?? {count: 0, outcomes: new Map()};
-      const routeKey = route ? "route:" + route : "entry:" + index;
+      const routeKey = attemptRouteKey(entry, index);
       day.outcomes.set(routeKey, day.outcomes.get(routeKey) === true || result !== "未完成");
       days.set(key, day);
     }
@@ -183,9 +188,9 @@ function dailySendCounts(entries: Entry[]) {
     const inferredSessions = new Set<string>();
     for (const [index, entry] of day.entries()) {
       if (entry.kind !== "climb_attempt") continue;
-      const {result, route, session} = entry.properties;
+      const {result, session} = entry.properties;
       if (!["首攀", "完攀", "未完成"].includes(result)) continue;
-      const key = route ? "route:" + route : "entry:" + index;
+      const key = attemptRouteKey(entry, index);
       const state = routes.get(key) ?? {sent: false, usable: false};
       state.sent ||= result !== "未完成";
       state.usable ||= explicitTried === 0 || withoutDenominator.has(session);

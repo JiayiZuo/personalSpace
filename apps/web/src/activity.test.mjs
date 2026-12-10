@@ -6,6 +6,17 @@ function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
 
+test("different named V4 routes count separately even with the same linked route", () => {
+  const date = "2026-12-06";
+  const rows = ["黑色", "紫色", "橙色", "橙色"].map((title, index) => ({
+    ...entry("climb_attempt", String(index), date, {
+      discipline: "抱石", grade: "V4", route: "shared", result: index === 0 ? "完攀" : "未完成",
+    }),
+    title,
+  }));
+  assert.deepEqual(climbingGradeRates(rows, "抱石", date, date), [{grade: "V4", sent: 1, logged: 3}]);
+});
+
 test("grade counts combine with unfinished routes by grade and provide daily totals without duplication", () => {
   const date = "2026-12-02";
   const logs = [
@@ -42,7 +53,7 @@ test("daily aggregate combines six logged sends and two unfinished routes, witho
   const logs = [
     entry("climb_session", "log", date, {discipline:"抱石", routesSent:"6"}),
     entry("climb_attempt", "one", date, {discipline:"抱石", route:"A", result:"未完成"}),
-    entry("climb_attempt", "repeat", date, {discipline:"抱石", route:"A", result:"未完成", tries:"4"}),
+    {...entry("climb_attempt", "repeat", date, {discipline:"抱石", route:"A", result:"未完成", tries:"4"}), title:"one"},
     entry("climb_attempt", "two", date, {discipline:"抱石", route:"B", result:"未完成"}),
     entry("climb_attempt", "before", "2026-12-01", {discipline:"抱石", route:"C", result:"未完成"}),
   ];
