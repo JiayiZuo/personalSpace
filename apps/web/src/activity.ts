@@ -120,9 +120,27 @@ function attemptRouteKey(entry: Entry, index: number) {
   return route ? JSON.stringify([route, grade || "", entry.title.trim().normalize("NFKC").toLowerCase()]) : entry.id || "entry:" + index;
 }
 
+function climbingResultEntries(entries: Entry[]) {
+  const records = new Map(entries.map(entry => [entry.id, entry]));
+  return entries.map(entry => {
+    if (entry.kind !== "climb_attempt" && entry.kind !== "climb_route") return entry;
+    const route = entry.properties.route ? records.get(entry.properties.route) : undefined;
+    const sessionID = entry.properties.session || route?.properties.session;
+    const session = sessionID ? records.get(sessionID) : undefined;
+    const grade = (entry.properties.grade || route?.properties.grade || "").normalize("NFKC").trim().toUpperCase().replace(/^5\.(\d+)([A-D])$/, (_, level, suffix) => "5." + level + suffix.toLowerCase());
+    const raw = (entry.properties.result || "").normalize("NFKC").trim();
+    const result = ({完攀: "完攀", 完成: "完攀", 已完成: "完攀", 首攀: "首攀", 未完成: "未完成", 未完攀: "未完成"} as Record<string, string>)[raw] || "";
+    return {...entry, date: entry.date || session?.date || route?.date || "", properties: {
+      ...entry.properties, grade, result, session: sessionID || "",
+      discipline: entry.properties.discipline || route?.properties.discipline || session?.properties.discipline ||
+        (/^V(?:B|\d+)$/.test(grade) ? "抱石" : /^5\./.test(grade) ? "难度" : ""),
+    }};
+  });
+}
+
 export function climbingGradeRates(entries: Entry[], discipline: string, from: string, to: string) {
   const days = new Map<string, {count: number; outcomes: Map<string, boolean>}>();
-  for (const [index, entry] of entries.entries()) {
+  for (const [index, entry] of climbingResultEntries(entries).entries()) {
     if (entry.properties.discipline !== discipline || !inRange(entry.date, from, to)) continue;
     if (entry.kind === "climb_session") {
       for (const {grade, count} of gradedSends(entry, discipline)) {
@@ -223,7 +241,7 @@ function dailySendCounts(entries: Entry[]) {
 }
 
 export function climbingWeeks(entries: Entry[], discipline: string, weeks: number, today: string, anchor: Date) {
-  const relevant = entries.filter(entry => entry.properties.discipline === discipline && entry.date <= today);
+  const relevant = climbingResultEntries(entries).filter(entry => entry.properties.discipline === discipline && entry.date <= today);
   return Array.from({length: weeks}, (_, index) => {
     const [from, end] = weekRange(index - weeks + 1, anchor);
     const to = end < today ? end : today;

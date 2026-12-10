@@ -6,6 +6,17 @@ function entry(kind, id, date, properties) {
   return {kind, id, date, title: id, body: "", properties, version: 1};
 }
 
+test("V4 rates include unfinished records with older result text or inherited route fields", () => {
+  const date = "2026-12-06";
+  const rows = [
+    entry("climb_attempt", "黑色", date, {discipline: "抱石", grade: "V4", result: "完攀"}),
+    entry("climb_route", "紫线", date, {grade: "v4"}),
+    entry("climb_attempt", "紫色", "", {route: "紫线", result: "未完成"}),
+    entry("climb_route", "橙色", date, {grade: "Ｖ４", result: "未完攀 "}),
+  ];
+  assert.deepEqual(climbingGradeRates(rows, "抱石", date, date), [{grade: "V4", sent: 1, logged: 3}]);
+});
+
 test("editing a legacy route adds its result without counting its linked attempt twice", () => {
   const date = "2026-12-06";
   const properties = {discipline: "抱石", grade: "V4"};
