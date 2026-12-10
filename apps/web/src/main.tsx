@@ -349,7 +349,6 @@ function App() {
       const taskTone = taskStatus === "已完成" ? "done" : taskStatus === "进行中" ? "active" : taskStatus === "暂停" ? "paused" : "pending";
       const cardStyle = calendarCards ? "schedule-" + tone : taskCards ? "task-" + taskTone : climbingCards ? "climbing-record" : layout === "learning" ? "learning-record" : "goal-card";
       const gradeTotal = entry.kind === "climb_session" ? gradedSendTotal(entry) : null;
-      const linkedRoute = entry.kind === "climb_attempt" ? entriesById.get(entry.properties.route) : undefined;
       return <article className={cards ? "entry schedule-card " + cardStyle : "entry"}>
       <div className="entry-content">
         {calendarCards && <div className="schedule-card-header">
@@ -368,7 +367,7 @@ function App() {
           <time dateTime={entry.date}>{entry.date}</time>
         </div>}
         {climbingCards && <div className="schedule-card-header">
-          <span className="schedule-badge">{t(entry.kind === "climb_route" && kind === "climb_attempt" ? "待补录结果" : catalog[entry.kind].label)}</span>
+          <span className="schedule-badge">{t(catalog[entry.kind].label)}</span>
           {entry.date && <time dateTime={entry.date}>{entry.date}</time>}
         </div>}
         {cards ? <h3>{entry.title}</h3> : <strong>{entry.title}</strong>}
@@ -394,7 +393,6 @@ function App() {
         })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
         {entry.id && supportsClimbMedia(entry.kind) && <ClimbMedia id={entry.id} files={entry.climbAttachments} refresh={refresh} />}
-        {linkedRoute?.id && !!linkedRoute.climbAttachments?.length && <ClimbMedia id={linkedRoute.id} files={linkedRoute.climbAttachments} refresh={refresh} previewOnly />}
       </div>
       <Space wrap className={cards ? "schedule-card-actions" : undefined}>
         {handle}

@@ -66,8 +66,6 @@ export function ClimbFolders({entries, render}: {entries: Entry[]; render: Rende
   const routes = entries.filter(entry => entry.kind === "climb_route");
   const attempts = entries.filter(entry => entry.kind === "climb_attempt");
   const folders = new Map<string, {routes: Set<Entry>; attempts: Entry[]}>();
-  const routesById = new Map(routes.map(route => [route.id, route]));
-  const linkedRoutes = new Set<Entry>();
   const folder = (id: string) => {
     const existing = folders.get(id);
     if (existing) return existing;
@@ -85,12 +83,10 @@ export function ClimbFolders({entries, render}: {entries: Entry[]; render: Rende
     const session = sessionFor(attempt);
     const group = folder(session ?? "");
     group.attempts.push(attempt);
-    const route = routesById.get(attempt.properties.route);
-    if (route) linkedRoutes.add(route);
   }
   for (const route of routes) {
     const session = sessionFor(route);
-    if (!linkedRoutes.has(route)) folder(session ?? "").routes.add(route);
+    folder(session ?? "").routes.add(route);
   }
   const ordered = [...sessions].sort((a, b) => b.date.localeCompare(a.date));
   const cards = [...ordered, null].flatMap(session => {
