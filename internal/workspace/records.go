@@ -18,7 +18,8 @@ import (
 var kinds = map[string]bool{
 	"goal": true, "task": true, "event": true, "habit": true, "review": true,
 	"climb_plan": true, "climb_session": true, "climb_attempt": true, "climb_route": true,
-	"skill": true, "project": true, "resource": true, "note": true, "study": true, "card": true,
+	"climb_wishlist": true,
+	"skill":          true, "project": true, "resource": true, "note": true, "study": true, "card": true,
 	"inspiration": true, "journal": true, "garment": true, "look": true, "wear": true,
 	"beauty_product": true, "makeup_look": true, "beauty_use": true,
 }

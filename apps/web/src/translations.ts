@@ -260,6 +260,15 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 训练日志|訓練日誌|Training log|Journal d’entraînement|練習記録
 线路|路線|Route|Voie|ルート
 线路尝试|路線嘗試|Route attempt|Essai sur voie|ルートのトライ
+心愿单与素材库|心願清單與素材庫|Climbing wishlist & resources|Envies et ressources d’escalade|クライミングのウィッシュリストと資料
+岩场|岩場|Crag|Site d’escalade|岩場
+区域或岩壁|區域或岩壁|Sector or wall|Secteur ou paroi|エリアまたは岩壁
+待研究|待研究|To research|À explorer|調査予定
+想去|想去|Want to visit|À visiter|行きたい
+已去|已去|Visited|Visité|訪問済み
+适合季节|適合季節|Best seasons|Saisons conseillées|適した季節
+到达方式|抵達方式|Access|Accès|アクセス
+参考链接|參考連結|Reference link|Lien de référence|参考リンク
 技能|技能|Skill|Compétence|スキル
 学习项目|學習專案|Study project|Projet d’étude|学習プロジェクト
 学习资料|學習資料|Learning resource|Ressource d’apprentissage|学習資料

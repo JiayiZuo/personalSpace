@@ -28,7 +28,7 @@ type climbAttachment struct {
 
 func climbRecord(kind string) bool {
 	switch kind {
-	case "climb_session", "climb_plan", "climb_route", "climb_attempt":
+	case "climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist":
 		return true
 	default:
 		return false

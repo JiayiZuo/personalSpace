@@ -6,7 +6,7 @@ import { usePreferences } from "./preferences";
 export type ClimbAttachment = {id: string; filename: string; mediaType: string};
 const limit = 2 * 1024 * 1024;
 const endpoint = "/api/v1/climbing";
-const editableKinds = new Set(["climb_session", "climb_plan", "climb_route", "climb_attempt"]);
+const editableKinds = new Set(["climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist"]);
 export const supportsClimbMedia = (kind: string) => editableKinds.has(kind);
 
 type Point = {x: number; y: number};
