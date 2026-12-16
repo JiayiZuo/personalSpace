@@ -18,11 +18,13 @@ export function YearOverview({today, entries, edit, remove}: {
   const plans = entries.filter(entry => entry.kind === "year_plan" && entry.date <= last &&
     (entry.properties.until || entry.date) >= first).sort((a, b) => a.date.localeCompare(b.date));
   const monthLabel = new Intl.DateTimeFormat(preferences.language, {month: "long", timeZone: "UTC"});
+  const listedPlans = plans.filter(plan => plan.properties.planType !== "法定假期");
   const dayLabel = new Intl.DateTimeFormat(preferences.language, {weekday: "short", timeZone: "UTC"});
   function select(day: string) {
     if (range && !anchor) { setAnchor(day); return; }
     if (!range) {
-      const existing = plans.find(plan => plan.date === day && (plan.properties.until || day) === day);
+      const existing = plans.find(plan => plan.date === day && (plan.properties.until || day) === day)
+        ?? plans.find(plan => plan.properties.planType === "法定假期" && plan.date <= day && day <= (plan.properties.until || plan.date));
       if (existing) { edit(existing); return; }
     }
     const [from, to] = range ? [anchor, day].sort() : [day, day];
@@ -65,7 +67,7 @@ export function YearOverview({today, entries, edit, remove}: {
       })}
     </div>
     <Card size="small" title={t("休假方案与日期明细")}>
-      {plans.length ? plans.map(plan => <div className="entry year-plan" key={plan.id}>
+      {listedPlans.length ? listedPlans.map(plan => <div className="entry year-plan" key={plan.id}>
         <div><strong>{plan.title}</strong> <span>{t(plan.properties.planType || "日期明细")}</span>
           <div>{plan.date}{plan.properties.until && plan.properties.until !== plan.date && " – " + plan.properties.until}</div>
           {plan.body && <p className="record-body"><FormattedText value={plan.body} /></p>}
