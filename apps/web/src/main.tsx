@@ -108,6 +108,8 @@ function App() {
   const {preferences, apply, t} = usePreferences();
   const {timezone, language} = preferences;
   const [user, setUser] = useState<string | null | undefined>();
+  const [googleCalendar, setGoogleCalendar] = useState<{enabled: boolean; connected: boolean}>();
+  const [googlePending, setGooglePending] = useState<string>();
   const [profileImages, setProfileImages] = useState<Partial<Record<ImageSlot, string>>>({});
   const [attachmentsEnabled, setAttachmentsEnabled] = useState(false);
   const [signup, setSignup] = useState(false);
@@ -202,6 +204,36 @@ function App() {
 
   async function action(operation: () => Promise<unknown>) {
     try { await operation(); } catch (err) { notice.error((err as Error).message); }
+  }
+
+  useEffect(() => {
+    setGoogleCalendar(undefined);
+    if (!user) return;
+    let active = true;
+    const url = new URL(location.href);
+    const outcome = url.searchParams.get("google-calendar");
+    if (outcome) {
+      setPage("settings");
+      url.searchParams.delete("google-calendar");
+      history.replaceState(history.state, "", url);
+      if (outcome === "connected") notice.success(t("Google 日历已绑定"));
+      else notice.error(t("Google 日历授权失败"));
+    }
+    request<{enabled: boolean; connected: boolean}>("/google-calendar").then(value => {
+      if (active) setGoogleCalendar(value);
+    }).catch(() => {
+      if (active) setGoogleCalendar({enabled: false, connected: false});
+    });
+    return () => {active = false;};
+  }, [user]);
+
+  async function importGoogleEvent(id: string) {
+    setGooglePending(id);
+    await action(async () => {
+      const result = await request<{alreadyImported: boolean}>("/records/" + encodeURIComponent(id) + "/google-calendar", "POST");
+      notice.success(t(result.alreadyImported ? "此日程已导入 Google 日历" : "已导入 Google 日历"));
+    });
+    setGooglePending(undefined);
   }
 
   async function upload(entry: Entry, file: File) {
@@ -449,6 +481,8 @@ function App() {
       </div>
       <Space wrap className={cards ? "schedule-card-actions" : undefined}>
         {handle}
+        {entry.kind === "event" && entry.id && googleCalendar?.connected &&
+          <Button size="small" loading={googlePending === entry.id} disabled={!!googlePending} onClick={() => void importGoogleEvent(entry.id!)}>{t("导入 Google 日历")}</Button>}
         {attachmentsEnabled && !supportsClimbMedia(entry.kind) && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -632,6 +666,20 @@ function App() {
           }))} /></div>}
         {page === "settings" && <div className="settings-grid">
           <RegionalSettings save={savePreferences} />
+          <Card title="Google 日历">
+            {!googleCalendar ? <Spin size="small" /> : !googleCalendar.enabled ? <p>{t("Google 日历尚未配置")}</p>
+              : <Space wrap>
+                <span>{t(googleCalendar.connected ? "Google 日历已绑定" : "Google 日历未绑定")}</span>
+                <Button onClick={() => void action(async () => {
+                  const result = await request<{url: string}>("/google-calendar/connect", "POST");
+                  location.assign(result.url);
+                })}>{t(googleCalendar.connected ? "重新授权" : "授权绑定")}</Button>
+                {googleCalendar.connected && <ConfirmDelete title="解除 Google 日历绑定？" onConfirm={() => action(async () => {
+                  await request("/google-calendar", "DELETE");
+                  setGoogleCalendar({enabled: true, connected: false});
+                })}><Button danger>{t("解除绑定")}</Button></ConfirmDelete>}
+              </Space>}
+          </Card>
           <Card title={t("数据与订阅")}><Space wrap><Button href={api + "/export"}>{t("导出 JSON")}</Button><Button href={api + "/calendar/export.ics"}>{t("下载 ICS")}</Button></Space>
             <p>{t("JSON 导入为新增副本。")} {t(attachmentsEnabled ? "文件附件随服务器备份单独保存。" : "当前部署未启用通用附件上传。")}</p>
             <label className="upload">{t("导入 JSON")}<input type="file" accept=".json,application/json" onChange={event => {
