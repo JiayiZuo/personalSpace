@@ -109,6 +109,16 @@ const rows = `
 近 7 天攀岩|近 7 天攀岩|Climbing, last 7 days|Escalade, 7 derniers jours|過去7日間のクライミング
 近 7 天学习|近 7 天學習|Study, last 7 days|Étude, 7 derniers jours|過去7日間の学習
 日期范围|日期範圍|Date range|Plage de dates|日付範囲
+全年总览|全年總覽|Year overview|Vue annuelle|年間カレンダー
+年份|年份|Year|Année|年
+法定假期|法定假期|Public holiday|Jour férié|祝日
+休假方案|休假方案|Leave plan|Projet de congés|休暇計画
+日期明细|日期明細|Date details|Détails de la date|日付の詳細
+休假方案与日期明细|休假方案與日期明細|Leave plans and date details|Congés et détails des dates|休暇計画と日付の詳細
+选择连续日期|選擇連續日期|Select date range|Sélectionner une plage|期間を選択
+选择开始日期|選擇開始日期|Select the start date|Choisir la date de début|開始日を選択
+选择结束日期|選擇結束日期|Select the end date|Choisir la date de fin|終了日を選択
+请检查日期范围|請檢查日期範圍|Check the date range|Vérifiez la plage de dates|日付範囲を確認してください
 近3天|近3天|Last 3 days|3 derniers jours|過去3日間
 近7天|近7天|Last 7 days|7 derniers jours|過去7日間
 近1个月|近1個月|Last month|Dernier mois|過去1か月

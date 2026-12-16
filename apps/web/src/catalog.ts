@@ -6,6 +6,10 @@ const yesNo = ["否", "是"];
 const state = ["待开始", "进行中", "已完成", "暂停"];
 
 export const catalog: Record<string, { label: string; fields: Field[] }> = {
+  year_plan: {label: "全年总览", fields: [
+    field("planType", "类型", ["日期明细", "法定假期", "休假方案"]),
+    date("until", "结束日期"), {key: "highlight", label: "高亮颜色", type: "color"},
+  ]},
   goal: { label: "目标", fields: [field("period", "周期", ["年度", "季度", "月度", "周", "日"]), field("status", "状态", state), number("progress", "进度（%）"), field("parent", "上级目标")] },
   task: { label: "任务", fields: [field("status", "状态", state), field("priority", "优先级", ["一般", "重要", "紧急"]), number("minutes", "预计分钟数"), field("goal", "关联目标"), number("deferred", "顺延次数")] },
   event: { label: "日程", fields: [field("allDay", "全天", yesNo), field("start", "开始"), field("end", "结束"), field("repeat", "重复", ["不重复", "每日", "每周", "每月"]), field("shared", "允许订阅", yesNo), field("goal", "关联目标"), field("task", "来源任务")] },
@@ -40,7 +44,7 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
 
 export const groups = [
   { id: "today", label: "今日", icon: "◷", kinds: [] },
-  { id: "planning", label: "规划与日程", icon: "▦", kinds: ["goal", "event", "task", "review", "habit"] },
+  { id: "planning", label: "规划与日程", icon: "▦", kinds: ["goal", "event", "task", "review", "habit", "year_plan"] },
   { id: "climbing", label: "攀岩", icon: "△", kinds: ["climb_session", "climb_plan", "climb_attempt", "climb_wishlist"] },
   { id: "learning", label: "学习", icon: "◇", kinds: ["project", "skill", "resource", "note", "study", "card"] },
   { id: "journal", label: "灵感日记", icon: "✧", kinds: ["inspiration", "journal"] },

@@ -1,6 +1,7 @@
 import { Alert, Button, Calendar, Card, Empty, Form, Input, Modal, Progress, Select, Space, Spin, Tabs, Tag, message } from "antd";
 import { ConfirmDelete } from "./confirm-delete";
 import { ReviewSections, reviewSections } from "./planning-review";
+import { YearOverview } from "./year-overview";
 import { FormattedInput, FormattedInputGroup, FormattedText, plainText } from "./formatted-text";
 import { SortableCards } from "./sortable-cards";
 import { useEffect, useState } from "react";
@@ -242,6 +243,11 @@ function App() {
     setSaving(true);
     try {
       const entry = {...editing, ...values, properties: {...editing.properties, ...values.properties}};
+      if (entry.kind === "year_plan") {
+        if (!entry.date || (entry.properties.until && entry.properties.until < entry.date)) throw new Error(t("请检查日期范围"));
+        entry.properties.until ||= entry.date;
+        entry.properties.highlight ||= "#ded1fa";
+      }
       if (isVocabulary(entry)) entry.body = vocabularyBody(entry.body);
       if (entry.kind === "task" || entry.kind === "goal") {
         if (entry.properties.status === "已完成") entry.properties.completedOn ||= zonedDate(timezone);
@@ -608,7 +614,9 @@ function App() {
                 onChange={event => setPlanningDate(dateKind, {...dateFilter, to: event.target.value})} />
             </> : <Tag>{rangeFrom} {t("至")} {rangeTo}</Tag>}
           </Space>}
-          {page === "climbing" && kind === "climb_session"
+          {kind === "year_plan" ? <YearOverview today={today} entries={visibleEntries} edit={entry => openEditor("year_plan", entry)}
+            remove={entry => action(async () => {await request("/records/" + entry.id, "DELETE"); await refresh();})} />
+            : page === "climbing" && kind === "climb_session"
             ? <ClimbCalendar sessions={visibleEntries} today={today} render={(items, collection) => renderEntries(items, "climbing", collection)} />
             : page === "climbing" && kind === "climb_attempt"
             ? <ClimbFolders entries={entries} render={(items, collection) => renderEntries(items, "climbing", collection)} />
