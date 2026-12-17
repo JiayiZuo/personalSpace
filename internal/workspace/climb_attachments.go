@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"io"
 	"mime"
@@ -28,7 +29,7 @@ type climbAttachment struct {
 
 func climbRecord(kind string) bool {
 	switch kind {
-	case "climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist":
+	case "climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist", "note":
 		return true
 	default:
 		return false
@@ -184,6 +185,17 @@ func (s Server) getClimbAttachment(w http.ResponseWriter, r *http.Request, owner
 		return
 	}
 	disposition := "attachment"
+	if r.URL.Query().Get("preview") == "1" && media == docxMIME {
+		preview, err := wordPreview(data)
+		if err != nil {
+			fail(w, http.StatusUnprocessableEntity, "无法预览 Word 正文")
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		_, _ = io.WriteString(w, preview)
+		return
+	}
 	if r.URL.Query().Get("preview") == "1" && (strings.HasPrefix(media, "image/") || media == "application/pdf" || strings.HasPrefix(media, "text/plain")) {
 		disposition = "inline"
 	}
@@ -191,6 +203,48 @@ func (s Server) getClimbAttachment(w http.ResponseWriter, r *http.Request, owner
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": name}))
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
+}
+
+func wordPreview(data []byte) (string, error) {
+	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return "", err
+	}
+	document, err := archive.Open("word/document.xml")
+	if err != nil {
+		return "", err
+	}
+	defer document.Close()
+	decoder := xml.NewDecoder(io.LimitReader(document, 8<<20))
+	var preview strings.Builder
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return preview.String(), nil
+		}
+		if err != nil {
+			return "", err
+		}
+		switch element := token.(type) {
+		case xml.StartElement:
+			switch element.Name.Local {
+			case "t":
+				var value string
+				if err := decoder.DecodeElement(&value, &element); err != nil {
+					return "", err
+				}
+				preview.WriteString(value)
+			case "tab":
+				preview.WriteByte('\t')
+			case "br":
+				preview.WriteByte('\n')
+			}
+		case xml.EndElement:
+			if element.Name.Local == "p" {
+				preview.WriteByte('\n')
+			}
+		}
+	}
 }
 
 func (s Server) deleteClimbAttachment(w http.ResponseWriter, r *http.Request, owner string) {

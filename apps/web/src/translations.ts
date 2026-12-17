@@ -283,6 +283,7 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 学习项目|學習專案|Study project|Projet d’étude|学習プロジェクト
 学习资料|學習資料|Learning resource|Ressource d’apprentissage|学習資料
 笔记|筆記|Note|Note|ノート
+自定义笔记|自訂筆記|Custom notes|Notes personnalisées|カスタムノート
 学习记录|學習記錄|Study log|Journal d’étude|学習記録
 复习卡|複習卡|Review card|Carte de révision|復習カード
 卡片类型|卡片類型|Card type|Type de carte|カードの種類

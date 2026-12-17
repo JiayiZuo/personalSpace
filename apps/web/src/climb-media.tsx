@@ -6,7 +6,7 @@ import { usePreferences } from "./preferences";
 export type ClimbAttachment = {id: string; filename: string; mediaType: string};
 const limit = 2 * 1024 * 1024;
 const endpoint = "/api/v1/climbing";
-const editableKinds = new Set(["climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist"]);
+const editableKinds = new Set(["climb_session", "climb_plan", "climb_route", "climb_attempt", "climb_wishlist", "note"]);
 export const supportsClimbMedia = (kind: string) => editableKinds.has(kind);
 
 type Point = {x: number; y: number};
@@ -150,7 +150,7 @@ async function shrinkPhoto(file: File) {
   } finally { image.close(); }
 }
 
-export function ClimbMedia({id, files = [], refresh}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>}) {
+export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>; allowDrawing?: boolean}) {
   const {t} = usePreferences();
   const [drawing, setDrawing] = useState(false);
   const [previewId, setPreviewId] = useState<string>();
@@ -196,7 +196,7 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
           if (file) void save(file);
         }} />
       </label>)}
-      <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>
+      {allowDrawing && <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>}
     </Space>
     {busy && <span className="metadata">{t("处理中…")}</span>}
     {error && !drawing && !preview && <Alert showIcon type="error" message={error} />}
@@ -223,7 +223,8 @@ export function ClimbMedia({id, files = [], refresh}: {id: string; files?: Climb
         {error && <Alert showIcon type="error" message={error} />}
         {preview.mediaType.startsWith("image/") ? <img className="climb-attachment-image" src={previewURL + "?preview=1"} alt={preview.filename} />
           : preview.mediaType === "application/pdf" ? <iframe className="climb-attachment-document" src={previewURL + "?preview=1"} title={preview.filename} />
-          : preview.mediaType.startsWith("text/plain") ? <iframe className="climb-attachment-document" sandbox="" src={previewURL + "?preview=1"} title={preview.filename} />
+          : preview.mediaType.startsWith("text/plain") || preview.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ? <iframe className="climb-attachment-document" sandbox="" src={previewURL + "?preview=1"} title={preview.filename} />
           : <p>{t("请下载附件查看完整内容。")}</p>}
       </>}
     </Modal>

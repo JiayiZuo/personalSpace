@@ -477,7 +477,7 @@ function App() {
           }) : displayed}</span>;
         })}</div>
         {entry.attachments?.map(file => <div key={file.id}><a href={api + "/attachments/" + file.id}>{file.filename}</a></div>)}
-        {entry.id && supportsClimbMedia(entry.kind) && <ClimbMedia id={entry.id} files={entry.climbAttachments} refresh={refresh} />}
+        {entry.id && supportsClimbMedia(entry.kind) && <ClimbMedia id={entry.id} files={entry.climbAttachments} refresh={refresh} allowDrawing={entry.kind !== "note"} />}
       </div>
       <Space wrap className={cards ? "schedule-card-actions" : undefined}>
         {handle}
@@ -725,7 +725,7 @@ function App() {
           ? <VocabularyTable value={plainText(detail.body)} /> : detail.kind === "card" && !isVocabulary(detail)
             ? <ReviewTableBody value={detail.body} /> : <p className="record-body"><FormattedText value={detail.body} /></p>)}
         {detail.kind === "climb_session" && <GradeCountTags value={detail.properties.routesByGrade} />}
-        {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} />}
+        {detail.id && supportsClimbMedia(detail.kind) && <ClimbMedia key={detail.id} id={detail.id} files={detail.climbAttachments} refresh={refresh} allowDrawing={detail.kind !== "note"} />}
         <Space wrap className="actions">
           <Button onClick={() => {setDetailId(undefined); openEditor(detail.kind, detail);}}>{t("编辑记录")}</Button>
           {detail.id && isVocabulary(detail) && <Button href={vocabularyExportURL(detail.id)} download>{t("导出 Word")}</Button>}
@@ -792,7 +792,10 @@ function App() {
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />
             : <Input type={field.type || "text"} min={climbCount ? 0 : undefined} step={climbCount ? 1 : undefined} />}</Form.Item>;
         })}
-        <datalist id="learning-category-suggestions">{learningCategories.map(category => <option key={category} value={category} />)}</datalist>
+        <datalist id="learning-category-suggestions">
+          {editing?.kind === "note" && !learningCategories.includes("自定义笔记") && <option value="自定义笔记">{t("自定义笔记")}</option>}
+          {learningCategories.map(category => <option key={category} value={category} />)}
+        </datalist>
         {editing?.kind === "climb_session" && <Form.Item name={["properties", "routesByGrade"]} label={t("按等级记录完攀数")}
           extra={t("填写等级明细后，完攀总数自动加总。")}>
           <GradeCountsField />
