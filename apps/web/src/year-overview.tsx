@@ -67,7 +67,7 @@ export function YearOverview({today, entries, edit, remove}: {
       })}
     </div>
     <Card size="small" title={t("休假方案与日期明细")}>
-      {listedPlans.length ? listedPlans.map(plan => <div className="entry year-plan" key={plan.id}>
+      {listedPlans.length ? <div className="year-plans">{listedPlans.map(plan => <Card size="small" className="year-plan" key={plan.id}>
         <div><strong>{plan.title}</strong> <span>{t(plan.properties.planType || "日期明细")}</span>
           <div>{plan.date}{plan.properties.until && plan.properties.until !== plan.date && " – " + plan.properties.until}</div>
           {plan.body && <p className="record-body"><FormattedText value={plan.body} /></p>}
@@ -75,7 +75,7 @@ export function YearOverview({today, entries, edit, remove}: {
         <Space wrap><Button size="small" onClick={() => edit(plan)}>{t("编辑")}</Button>
           <ConfirmDelete title="移到回收站？" description={plan.title} onConfirm={() => remove(plan)}><Button size="small" danger>{t("删除")}</Button></ConfirmDelete>
         </Space>
-      </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />}
+      </Card>)}</div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无记录")} />}
     </Card>
   </>;
 }
