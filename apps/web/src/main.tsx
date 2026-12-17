@@ -10,7 +10,7 @@ import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
 import { ClimbCalendar, ClimbFolders } from "./climb-records";
-import { ClimbMedia, supportsClimbMedia } from "./climb-media";
+import { attachmentAccept, ClimbMedia, supportsClimbMedia, uploadRecordAttachment } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
 import { ReviewTableBody, ReviewTableInput, reviewBodyText, vocabularyBody } from "./review-table";
 import { GradeCountsField, GradeCountTags } from "./grade-counts";
@@ -120,6 +120,7 @@ function App() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trash, setTrash] = useState<Entry[]>([]);
   const [editing, setEditing] = useState<Entry>();
+  const [pendingNoteFiles, setPendingNoteFiles] = useState<File[]>([]);
   const [detailId, setDetailId] = useState<string>();
   const [scheduling, setScheduling] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -267,11 +268,12 @@ function App() {
     }
     form.resetFields();
     form.setFieldsValue(entry);
+    setPendingNoteFiles([]);
     setEditing(entry);
   }
 
   async function save(values: Entry) {
-    if (!editing) return;
+    if (!editing || saving) return;
     setSaving(true);
     try {
       const entry = {...editing, ...values, properties: {...editing.properties, ...values.properties}};
@@ -306,7 +308,23 @@ function App() {
           }
         }
       }
-      await request(editing.id ? "/records/" + editing.id : "/records", editing.id ? "PUT" : "POST", entry);
+      const saved = await request<Entry>(editing.id ? "/records/" + editing.id : "/records", editing.id ? "PUT" : "POST", entry);
+      if (entry.kind === "note" && saved.id && pendingNoteFiles.length) {
+        setEditing(saved);
+        try {
+          for (const file of pendingNoteFiles) {
+            try {
+              await uploadRecordAttachment(saved.id, file);
+            } catch (error) {
+              throw new Error(file.name + " · " + t((error as Error).message));
+            }
+            setPendingNoteFiles(files => files.slice(1));
+          }
+        } catch (error) {
+          await refresh().catch(() => {});
+          throw error;
+        }
+      }
       setEditing(undefined);
       await refresh();
     } catch (err) { notice.error(t((err as Error).message)); }
@@ -744,8 +762,22 @@ function App() {
         </div>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无关联记录")} />}
       </>}
     </Modal>
-    <Modal forceRender title={editing ? t(editing.id ? "编辑" : "新建") + " " + t(catalog[editing.kind].label) : ""} open={!!editing} onCancel={() => setEditing(undefined)} onOk={() => form.submit()} okText={t("保存")} cancelText={t("取消")} confirmLoading={saving}>
+    <Modal forceRender title={editing ? t(editing.id ? "编辑" : "新建") + " " + t(catalog[editing.kind].label) : ""} open={!!editing} onCancel={() => {if (!saving) setEditing(undefined);}} onOk={() => form.submit()} okText={t("保存")} cancelText={t("取消")} confirmLoading={saving}>
       <Form form={form} layout="vertical" onFinish={save} requiredMark={false}>
+        {editing?.kind === "note" && <section aria-label={t("附件")}>
+          {editing.id ? <ClimbMedia key={editing.id} id={editing.id}
+            files={entriesById.get(editing.id)?.climbAttachments ?? editing.climbAttachments}
+            refresh={refresh} allowDrawing={false} /> : <label className="upload">{t("添加附件")}
+            <input type="file" multiple accept={attachmentAccept} disabled={saving} onChange={event => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              event.currentTarget.value = "";
+              setPendingNoteFiles(current => [...current, ...files]);
+            }} />
+          </label>}
+          {!!pendingNoteFiles.length && <ul>{pendingNoteFiles.map((file, index) => <li key={index}>
+            {file.name} <Button size="small" disabled={saving} onClick={() => setPendingNoteFiles(files => files.filter((_, i) => i !== index))}>{t("移除")}</Button>
+          </li>)}</ul>}
+        </section>}
         <Form.Item name="title" label={t("标题")} rules={[{required:true, whitespace:true}]}><Input maxLength={200} /></Form.Item>
         {editing?.kind !== "event" && <Form.Item name="date" label={t("日期")}><Input type="date" /></Form.Item>}
         {editing && catalog[editing.kind].fields.filter(field =>

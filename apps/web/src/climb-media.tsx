@@ -150,6 +150,17 @@ async function shrinkPhoto(file: File) {
   } finally { image.close(); }
 }
 
+export const attachmentAccept = "image/jpeg,image/png,image/gif,image/webp,.pdf,.docx,.txt";
+
+export async function uploadRecordAttachment(id: string, file: File) {
+  const prepared = await shrinkPhoto(file);
+  if (prepared.size > limit) throw new Error("攀岩附件不能超过 2 MB");
+  const data = new FormData();
+  data.append("file", prepared);
+  const response = await fetch(endpoint + "/records/" + encodeURIComponent(id) + "/attachments", {method: "POST", body: data});
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "上传失败");
+}
+
 export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: string; files?: ClimbAttachment[]; refresh: () => Promise<void>; allowDrawing?: boolean}) {
   const {t} = usePreferences();
   const [drawing, setDrawing] = useState(false);
@@ -161,12 +172,7 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
   async function save(file: File) {
     setBusy(true); setError("");
     try {
-      const prepared = await shrinkPhoto(file);
-      if (prepared.size > limit) throw new Error("攀岩附件不能超过 2 MB");
-      const data = new FormData();
-      data.append("file", prepared);
-      const response = await fetch(endpoint + "/records/" + encodeURIComponent(id) + "/attachments", {method: "POST", body: data});
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "上传失败");
+      await uploadRecordAttachment(id, file);
       setDrawing(false);
       await refresh();
     } catch (err) { setError(t((err as Error).message)); }
@@ -187,7 +193,7 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
   return <div className="climb-media">
     <Space wrap className="climb-media-actions">
       {([
-        {label: "添加附件", accept: "image/jpeg,image/png,image/gif,image/webp,.pdf,.docx,.txt", camera: false},
+        {label: "添加附件", accept: attachmentAccept, camera: false},
         {label: "拍照", accept: "image/*", camera: true},
       ] as const).map(choice => <label className="upload" key={choice.label}>{t(choice.label)}
         <input aria-label={t(choice.label)} type="file" accept={choice.accept} capture={choice.camera ? "environment" : undefined} disabled={busy} onChange={event => {
