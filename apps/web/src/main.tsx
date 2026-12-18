@@ -237,13 +237,21 @@ function App() {
     setGooglePending(undefined);
   }
 
-  async function upload(entry: Entry, file: File) {
-    if (file.size > 20 * 1024 * 1024) throw new Error("附件不能超过 20 MB");
-    const data = new FormData();
-    data.append("file", file);
-    const response = await fetch(api + "/records/" + entry.id + "/attachments", {method: "POST", body: data});
-    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "上传失败");
+  async function upload(entry: Entry, files: File[]) {
+    const failures: string[] = [];
+    for (const file of files) {
+      try {
+        if (file.size > 20 * 1024 * 1024) throw new Error("附件不能超过 20 MB");
+        const data = new FormData();
+        data.append("file", file);
+        const response = await fetch(api + "/records/" + entry.id + "/attachments", {method: "POST", body: data});
+        if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? "上传失败");
+      } catch (err) {
+        failures.push(file.name + " · " + t((err as Error).message));
+      }
+    }
     await refresh();
+    if (failures.length) throw new Error(failures.join("\n"));
   }
 
   async function updateProperty(entry: Entry, key: string, value: string) {
@@ -311,18 +319,20 @@ function App() {
       const saved = await request<Entry>(editing.id ? "/records/" + editing.id : "/records", editing.id ? "PUT" : "POST", entry);
       if (entry.kind === "note" && saved.id && pendingNoteFiles.length) {
         setEditing(saved);
-        try {
-          for (const file of pendingNoteFiles) {
-            try {
-              await uploadRecordAttachment(saved.id, file);
-            } catch (error) {
-              throw new Error(file.name + " · " + t((error as Error).message));
-            }
-            setPendingNoteFiles(files => files.slice(1));
+        const failedFiles: File[] = [];
+        const failures: string[] = [];
+        for (const file of pendingNoteFiles) {
+          try {
+            await uploadRecordAttachment(saved.id, file);
+          } catch (error) {
+            failedFiles.push(file);
+            failures.push(file.name + " · " + t((error as Error).message));
           }
-        } catch (error) {
+        }
+        setPendingNoteFiles(failedFiles);
+        if (failures.length) {
           await refresh().catch(() => {});
-          throw error;
+          throw new Error(failures.join("\n"));
         }
       }
       setEditing(undefined);
@@ -501,10 +511,10 @@ function App() {
         {handle}
         {entry.kind === "event" && entry.id && googleCalendar?.connected &&
           <Button size="small" loading={googlePending === entry.id} disabled={!!googlePending} onClick={() => void importGoogleEvent(entry.id!)}>{t("导入 Google 日历")}</Button>}
-        {attachmentsEnabled && !supportsClimbMedia(entry.kind) && <label className="upload">{t("添加附件")}<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
-          const file = event.currentTarget.files?.[0];
+        {attachmentsEnabled && !supportsClimbMedia(entry.kind) && <label className="upload">{t("添加附件")}<input type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,application/pdf" onChange={event => {
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          if (file) void action(() => upload(entry, file));
+          if (files.length) void action(() => upload(entry, files));
         }} /></label>}
         {entry.kind === "task" && entry.properties.status !== "已完成" && <Button size="small" onClick={() => void action(async () => {
           await request("/records/" + entry.id, "PUT", {...entry, properties: {...entry.properties, status: "已完成", completedOn: today}});

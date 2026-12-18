@@ -169,14 +169,24 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
   const [error, setError] = useState("");
   const preview = files.find(file => file.id === previewId);
   const previewURL = preview && endpoint + "/attachments/" + encodeURIComponent(preview.id);
-  async function save(file: File) {
+  async function save(files: File | File[]) {
     setBusy(true); setError("");
+    const failures: string[] = [];
     try {
-      await uploadRecordAttachment(id, file);
-      setDrawing(false);
+      for (const file of Array.isArray(files) ? files : [files]) {
+        try {
+          await uploadRecordAttachment(id, file);
+        } catch (err) {
+          failures.push(file.name + " · " + t((err as Error).message));
+        }
+      }
+      if (!failures.length) setDrawing(false);
       await refresh();
-    } catch (err) { setError(t((err as Error).message)); }
-    finally { setBusy(false); }
+    } catch (err) { failures.push(t((err as Error).message)); }
+    finally {
+      setError(failures.join("\n"));
+      setBusy(false);
+    }
   }
 
   async function remove(file: ClimbAttachment) {
@@ -196,10 +206,10 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
         {label: "添加附件", accept: attachmentAccept, camera: false},
         {label: "拍照", accept: "image/*", camera: true},
       ] as const).map(choice => <label className="upload" key={choice.label}>{t(choice.label)}
-        <input aria-label={t(choice.label)} type="file" accept={choice.accept} capture={choice.camera ? "environment" : undefined} disabled={busy} onChange={event => {
-          const file = event.currentTarget.files?.[0];
+        <input aria-label={t(choice.label)} type="file" accept={choice.accept} multiple={!choice.camera} capture={choice.camera ? "environment" : undefined} disabled={busy} onChange={event => {
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          if (file) void save(file);
+          if (files.length) void save(files);
         }} />
       </label>)}
       {allowDrawing && <Button size="small" disabled={busy} onClick={() => {setError(""); setDrawing(true);}}>{t("手绘线路")}</Button>}
