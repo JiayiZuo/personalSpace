@@ -23,7 +23,8 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
     field("discipline", "项目", ["抱石", "难度"]), field("grade", "等级"),
     field("season", "适合季节"), field("access", "到达方式"), field("url", "参考链接"),
   ] },
-  climb_session: { label: "训练日志", fields: [field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), number("minutes", "实际分钟数"), number("rpe", "主观强度（RPE）"), number("routesTried", "尝试线路数"), number("routesSent", "完攀线路数"), field("condition", "身体反馈"), field("goal", "目标"), field("event", "来源日程"), field("task", "来源任务")] },
+  climb_session: { label: "训练日志", fields: [field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), number("minutes", "实际分钟数"), number("rpe", "主观强度（RPE）"), number("routesTried", "尝试线路数"), number("routesSent", "完攀线路数"), field("focus", "训练重点", ["技术", "极限攀爬", "容量训练", "力量耐力", "指力", "力量", "灵活性", "恢复", "混合"]), number("sleepHours", "前一晚睡眠（小时）"), number("fatigue", "训练前疲劳（0–10）"), number("pain", "训练中疼痛（0–10）"), field("weakness", "主要限制因素", ["技术", "指力", "力量", "力量耐力", "灵活性", "心理", "恢复", "其他"]), field("condition", "身体反馈"), field("goal", "目标"), field("event", "来源日程"), field("task", "来源任务")] },
+  climb_analysis: {label: "训练分析", fields: []},
   climb_route: { label: "线路", fields: [field("session", "训练日志"), field("venue", "岩馆或地点"), field("discipline", "项目", ["抱石", "难度"]), field("grade", "等级（V4 / 5.11a）"), field("result", "结果", ["首攀", "完攀", "未完成"]), field("openProject", "加入待攻克", yesNo)] },
   climb_attempt: { label: "线路尝试", fields: [field("route", "线路"), field("session", "训练日志"), field("discipline", "项目", ["抱石", "难度"]), field("grade", "等级（V4 / 5.11a）"), number("tries", "尝试次数"), field("result", "结果", ["首攀", "完攀", "未完成"]), field("openProject", "加入待攻克", yesNo)] },
   skill: { label: "技能", fields: [field("status", "阶段", ["未开始", "学习中", "练习中", "已掌握", "待复习"]), field("parent", "前置技能"), field("evidence", "掌握标准")] },
@@ -45,7 +46,7 @@ export const catalog: Record<string, { label: string; fields: Field[] }> = {
 export const groups = [
   { id: "today", label: "今日", icon: "◷", kinds: [] },
   { id: "planning", label: "规划与日程", icon: "▦", kinds: ["goal", "event", "task", "review", "habit", "year_plan"] },
-  { id: "climbing", label: "攀岩", icon: "△", kinds: ["climb_session", "climb_plan", "climb_attempt", "climb_wishlist"] },
+  { id: "climbing", label: "攀岩", icon: "△", kinds: ["climb_session", "climb_plan", "climb_attempt", "climb_wishlist", "climb_analysis"] },
   { id: "learning", label: "学习", icon: "◇", kinds: ["project", "skill", "resource", "note", "study", "card"] },
   { id: "journal", label: "灵感日记", icon: "✧", kinds: ["inspiration", "journal"] },
   { id: "wardrobe", label: "穿搭与美妆", icon: "♧", kinds: ["garment", "look", "wear", "beauty_product", "makeup_look", "beauty_use"] },

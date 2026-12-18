@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { catalog, groups } from "./catalog";
 import { Reports } from "./reports";
 import { ClimbingTrends } from "./climbing";
+import { TrainingAnalysis } from "./training-analysis";
 import { ClimbCalendar, ClimbFolders } from "./climb-records";
 import { attachmentAccept, ClimbMedia, supportsClimbMedia, uploadRecordAttachment } from "./climb-media";
 import { VocabularyTable } from "./vocabulary";
@@ -630,7 +631,7 @@ function App() {
     </aside>
     <main className="workspace">
       <header className="toolbar"><Input.Search allowClear aria-label={t("搜索记录")} placeholder={t("搜索记录")} value={search} onChange={event => setSearch(event.target.value)} />
-        <Button type="primary" onClick={() => openEditor(group.kinds.length ? kind : "task")}>{t("＋ 新建")}</Button></header>
+        <Button type="primary" onClick={() => openEditor(kind === "climb_analysis" ? "climb_session" : group.kinds.length ? kind : "task")}>{t("＋ 新建")}</Button></header>
       {error && <Alert showIcon type="error" message={t(error)} action={<Button onClick={() => void action(refresh)}>{t("重试")}</Button>} />}
       {search.trim() ? <Card title={t("搜索结果")}>{renderEntries(matches, "list", "search")}</Card> : <>
         <div className="page-heading"><h1>{t(group.label)}</h1>{page === "today" && <p>{new Intl.DateTimeFormat(language, { dateStyle: "full", timeZone: timezone }).format(new Date())}</p>}</div>
@@ -676,7 +677,8 @@ function App() {
                 onChange={event => setPlanningDate(dateKind, {...dateFilter, to: event.target.value})} />
             </> : <Tag>{rangeFrom} {t("至")} {rangeTo}</Tag>}
           </Space>}
-          {kind === "year_plan" ? <YearOverview today={today} entries={visibleEntries} edit={entry => openEditor("year_plan", entry)}
+          {kind === "climb_analysis" ? <TrainingAnalysis entries={entries} />
+            : kind === "year_plan" ? <YearOverview today={today} entries={visibleEntries} edit={entry => openEditor("year_plan", entry)}
             remove={entry => action(async () => {await request("/records/" + entry.id, "DELETE"); await refresh();})} />
             : page === "climbing" && kind === "climb_session"
             ? <ClimbCalendar sessions={visibleEntries} today={today} render={(items, collection) => renderEntries(items, "climbing", collection)} />
@@ -686,7 +688,7 @@ function App() {
             : page === "learning" && learningCategoryKinds.has(kind) ? renderLearningGroups(visibleEntries)
             : renderEntries(visibleEntries, page === "climbing" ? "climbing" : kind === "study" ? "learning" : kind === "event" || kind === "goal" || kind === "task" || kind === "review" ? kind : "list")}
         </Card>}
-        {page === "climbing" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
+        {page === "climbing" && kind === "climb_analysis" && <ClimbingTrends entries={entries} onOpen={entry => setDetailId(entry.id)} />}
         {page === "people" && <PeopleSearch request={request} />}
         {page === "profile" && <div className="profile-page dashboard-stack"><ThemePicker save={savePreferences} /><ProfileEditor request={request} images={profileImages}
           onImageChange={(slot, present) => setProfileImages(current => ({
@@ -824,15 +826,19 @@ function App() {
             </Form.Item>;
           }
           const climbCount = editing.kind === "climb_session" && field.key === "routesTried";
+          const trainingMaximum = editing.kind === "climb_session" ? ({rpe: 10, sleepHours: 24, fatigue: 10, pain: 10} as Record<string, number>)[field.key] : undefined;
           if (editing.kind === "climb_attempt" && field.key === "result") {
             return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)} rules={[{required: true}]}>
               <Select options={field.options?.map(value => ({value, label: t(value)}))} />
             </Form.Item>;
           }
           return <Form.Item key={field.key} name={["properties", field.key]} label={t(field.label)}
+            rules={trainingMaximum === undefined ? undefined : [{validator: async (_, value?: string) => {
+              if (value?.trim() && (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > trainingMaximum)) throw new Error("0 – " + trainingMaximum);
+            }}]}
             extra={climbCount && field.key === "routesTried" ? t("同一条线路多次尝试只计一条") : undefined}>{field.options
             ? <Select allowClear options={field.options.map(value => ({value, label: t(value)}))} />
-            : <Input type={field.type || "text"} min={climbCount ? 0 : undefined} step={climbCount ? 1 : undefined} />}</Form.Item>;
+            : <Input type={field.type || "text"} min={climbCount || trainingMaximum !== undefined ? 0 : undefined} max={trainingMaximum} step={climbCount ? 1 : trainingMaximum !== undefined ? "any" : undefined} />}</Form.Item>;
         })}
         <datalist id="learning-category-suggestions">
           {editing?.kind === "note" && !learningCategories.includes("自定义笔记") && <option value="自定义笔记">{t("自定义笔记")}</option>}

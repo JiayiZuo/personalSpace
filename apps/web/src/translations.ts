@@ -7,6 +7,20 @@ const rows = `
 未来|未來|Upcoming|À venir|今後
 规划与日程|規劃與行程|Planning and calendar|Planification et agenda|計画と予定
 攀岩|攀岩|Climbing|Escalade|クライミング
+训练分析|訓練分析|Training analysis|Analyse d'entraînement|トレーニング分析
+训练重点|訓練重點|Training focus|Objectif de séance|トレーニングの重点
+前一晚睡眠（小时）|前一晚睡眠（小時）|Previous night's sleep (hours)|Sommeil de la veille (heures)|前夜の睡眠（時間）
+训练前疲劳（0–10）|訓練前疲勞（0–10）|Pre-session fatigue (0–10)|Fatigue avant séance (0–10)|練習前の疲労（0–10）
+训练中疼痛（0–10）|訓練中疼痛（0–10）|Pain during training (0–10)|Douleur pendant la séance (0–10)|練習中の痛み（0–10）
+主要限制因素|主要限制因素|Main limiting factor|Facteur limitant principal|主な制限要因
+训练量对比|訓練量對比|Training volume comparison|Comparaison de volume|トレーニング量の比較
+当前周期|目前週期|Current period|Période actuelle|現在の期間
+上一周期|上一週期|Previous period|Période précédente|前の期間
+训练天数|訓練天數|Training days|Jours d'entraînement|トレーニング日数
+训练重点分布|訓練重點分佈|Training focus distribution|Répartition des objectifs|トレーニング重点の分布
+恢复与身体反馈|恢復與身體回饋|Recovery and physical feedback|Récupération et ressenti|回復と体調
+分析与训练建议|分析與訓練建議|Analysis and suggestions|Analyse et suggestions|分析と練習の提案
+最高完攀等级|最高完攀等級|Highest completed grade|Cotation maximale réussie|最高完登グレード
 攀岩趋势|攀岩趨勢|Climbing trends|Tendances d’escalade|クライミングの推移
 统计周期|統計週期|Time range|Période|集計期間
 训练指标|訓練指標|Training metric|Indicateur d’entraînement|トレーニング指標

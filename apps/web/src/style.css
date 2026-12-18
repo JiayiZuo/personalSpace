@@ -122,6 +122,11 @@ p{line-height:1.6}
 .climbing-trends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .climbing-coverage{margin-bottom:12px;align-items:center}
 .climbing-trends-grid>.ant-card{min-width:0}
+.analysis-metric{display:grid;gap:6px;margin-block:12px}
+.analysis-bar-row{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.analysis-bar-row .trend-bar-track{flex:1}
+.analysis-bar-row .analysis-previous{opacity:.45}
+.analysis-insights{display:grid;gap:10px;padding-left:20px}
 .climbing-chart-card .ant-segmented{max-width:100%;overflow-x:auto}
 .trend-bars{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:.875rem}
 .daily-send-bars{max-height:300px;overflow:auto}
