@@ -169,6 +169,15 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
   const [error, setError] = useState("");
   const preview = files.find(file => file.id === previewId);
   const previewURL = preview && endpoint + "/attachments/" + encodeURIComponent(preview.id);
+  const images = files.filter(file => file.mediaType.startsWith("image/"));
+  const imageIndex = images.findIndex(file => file.id === previewId);
+
+  function showImage(index: number) {
+    const file = images[index];
+    if (!file || busy) return;
+    setError("");
+    setPreviewId(file.id);
+  }
   async function save(files: File | File[]) {
     setBusy(true); setError("");
     const failures: string[] = [];
@@ -237,7 +246,19 @@ export function ClimbMedia({id, files = [], refresh, allowDrawing = true}: {id: 
       </Space>}>
       {preview && previewURL && <>
         {error && <Alert showIcon type="error" message={error} />}
-        {preview.mediaType.startsWith("image/") ? <img className="climb-attachment-image" src={previewURL + "?preview=1"} alt={preview.filename} />
+        {preview.mediaType.startsWith("image/") ? <div className="climb-image-viewer" onKeyDown={event => {
+          if (event.key === "ArrowLeft") showImage(imageIndex - 1);
+          if (event.key === "ArrowRight") showImage(imageIndex + 1);
+        }}>
+          <div className="climb-image-navigation">
+            <Button shape="circle" disabled={busy || imageIndex <= 0} aria-label={t("上一张图片")}
+              onClick={() => showImage(imageIndex - 1)}>‹</Button>
+            <img className="climb-attachment-image" src={previewURL + "?preview=1"} alt={preview.filename} />
+            <Button shape="circle" disabled={busy || imageIndex >= images.length - 1} aria-label={t("下一张图片")}
+              onClick={() => showImage(imageIndex + 1)}>›</Button>
+          </div>
+          <div className="metadata climb-image-count">{imageIndex + 1} / {images.length}</div>
+        </div>
           : preview.mediaType === "application/pdf" ? <iframe className="climb-attachment-document" src={previewURL + "?preview=1"} title={preview.filename} />
           : preview.mediaType.startsWith("text/plain") || preview.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             ? <iframe className="climb-attachment-document" sandbox="" src={previewURL + "?preview=1"} title={preview.filename} />

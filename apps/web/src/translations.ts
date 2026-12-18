@@ -190,6 +190,8 @@ JSON 导入为新增副本。|JSON 匯入會建立副本。|JSON import creates 
 添加附件|新增附件|Add attachment|Ajouter une pièce jointe|添付ファイルを追加
 附件|附件|Attachments|Pièces jointes|添付ファイル
 下载附件|下載附件|Download attachment|Télécharger la pièce jointe|添付ファイルをダウンロード
+上一张图片|上一張圖片|Previous image|Image précédente|前の画像
+下一张图片|下一張圖片|Next image|Image suivante|次の画像
 请下载附件查看完整内容。|請下載附件查看完整內容。|Download the attachment to view it in full.|Téléchargez la pièce jointe pour la consulter en entier.|添付ファイルをダウンロードして内容を確認してください。
 拍照|拍照|Take photo|Prendre une photo|写真を撮る
 手绘线路|手繪路線|Draw a route|Dessiner une voie|ルートを描く
