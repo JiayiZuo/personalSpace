@@ -444,7 +444,7 @@ function App() {
     const cards = layout !== "list";
     const climbingCards = layout === "climbing";
     const scope = JSON.stringify([user, page, collection]);
-    const listClass = climbingCards ? "schedule-grid climbing-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : calendarCards || goalCards || taskCards ? "schedule-grid planning-records" : cards ? "schedule-grid" : "entry-list";
+    const listClass = climbingCards ? "schedule-grid climbing-records" : reviewCards ? "schedule-grid planning-review-records" : layout === "learning" && kind === "study" ? "schedule-grid study-records" : calendarCards || goalCards || taskCards ? "schedule-grid planning-records" : cards ? "schedule-grid" : "entry-list";
     return <SortableCards key={scope} scope={scope} items={items} className={listClass} render={(entry, handle) => {
       const start = entry.properties.allDay === "是" ? entry.properties.start : zonedDate(timezone, new Date(entry.properties.start));
       const shownDate = calendarCards ? eventDates.get(entry.id) || start || entry.date : entry.date;

@@ -171,6 +171,7 @@ p{line-height:1.6}
 .schedule-card .metadata:empty{display:none}
 .schedule-card-actions{border-top:1px solid var(--schedule-border);padding-top:12px}
 .planning-review-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-block:12px}
+.planning-review-records{grid-template-columns:minmax(0,1fr)}
 .planning-review-sections section{min-width:0;padding:10px 12px;border:1px solid var(--theme-border,#e4dfee);border-radius:8px;background:#fff}
 .planning-review-sections h4{margin:0 0 6px;color:var(--theme-strong,#503688);font-size:.9rem}
 .planning-review-sections p{margin:0}
